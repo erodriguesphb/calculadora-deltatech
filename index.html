@@ -298,7 +298,6 @@
       </details>
       <div class="btns">
         <button class="main whats" onclick="enviarWhats()">📲 Enviar no WhatsApp</button>
-        <button class="sec" onclick="copiar()">📋 Copiar texto</button>
         <button class="sec soPC" onclick="imprimir()">🖨️ Imprimir</button>
         <button class="sec" onclick="inicio()">🗑️ Novo orçamento</button>
       </div>
@@ -777,11 +776,16 @@ function init(){
 
 /* =========================================================
    VERSÃO DO APP
-   - Troque VERSAO a cada publicação (data e hora). O app compara com a do site
-     e, se for diferente, mostra "Nova versão disponível · Atualizar".
+   - A cada publicação, suba o número da VERSAO e troque DATA_VERSAO:
+       7.0.1, 7.0.2…  → ajustes e correções pequenas
+       7.1.0, 7.2.0…  → melhoria ou recurso novo
+       8.0.0          → mudança grande
+     O app compara a VERSAO com a do site e, se for diferente, mostra
+     "Nova versão disponível · Atualizar".
    - Atualizar abre o endereço com ?v=... para o navegador não usar a cópia guardada.
    ========================================================= */
-const VERSAO = "2026-12-13 20:28";
+const VERSAO = "7.0.0";
+const DATA_VERSAO = "13/12/2026 20:35";
 function atualizarApp(){
   location.replace(location.pathname + "?v=" + Date.now());
 }
@@ -800,7 +804,7 @@ async function checarVersao(){
   if (v && v !== VERSAO) $("avisoVersao").classList.remove("hide");
 }
 function iniciarVersao(){
-  $("versaoAtual").textContent = VERSAO;
+  $("versaoAtual").textContent = `v${VERSAO} · ${DATA_VERSAO}`;
   $("btnAtualizarApp").addEventListener("click", atualizarApp);
   $("avisoAtualizar").addEventListener("click", atualizarApp);
   $("avisoFechar").addEventListener("click", () => { avisoFechado = true; $("avisoVersao").classList.add("hide"); });
@@ -1301,19 +1305,6 @@ async function enviarWhats(){
   }
   window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(t), "_blank", "noopener");
   $("msg").textContent = "📲 Abrindo o WhatsApp… escolha o contato e envie.";
-}
-
-function copiar(){
-  if (!temOrcamento()) return;
-  const t = textoOrcamento();
-  const ok = () => $("msg").textContent = "✅ Copiado! Cole no WhatsApp.";
-  const fallback = () => {   // para navegadores que bloqueiam a área de transferência
-    const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta);
-    ta.select(); const r = document.execCommand("copy"); ta.remove();
-    $("msg").textContent = r ? "✅ Copiado! Cole no WhatsApp." : "⚠️ Não foi possível copiar automaticamente.";
-  };
-  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, fallback);
-  else fallback();
 }
 
 function imprimir(){
