@@ -781,7 +781,7 @@ function init(){
      e, se for diferente, mostra "Nova versão disponível · Atualizar".
    - Atualizar abre o endereço com ?v=... para o navegador não usar a cópia guardada.
    ========================================================= */
-const VERSAO = "2026-12-13 20:00";
+const VERSAO = "2026-12-13 20:08";
 function atualizarApp(){
   location.replace(location.pathname + "?v=" + Date.now());
 }
@@ -1252,12 +1252,12 @@ function lucroParceiro(){
 function blocoLucroParceiro(){
   const L = lucroParceiro(); if (!L) return "";
   return `\n\n💡 *Por que vale a pena para você:*`
-    + `\n• Mão de obra para o seu cliente: ${brl(L.maoCliente)}`
-    + `\n• Mão de obra para você: ${brl(L.maoParceiro)}`
+    + `\n• Cliente Deltatech pagaria: ${brl(L.maoCliente)}`
+    + `\n• Mas pra você, parceiro, só sai a: ${brl(L.maoParceiro)}`
     + `\n• *Seu lucro: ${brl(L.lucro)}* (${L.pct}% da mão de obra)`
     + (L.repasse > 0 ? `\n• Peças e visita: ${brl(L.repasse)} (mesmo valor para você e para o seu cliente)` : "")
     + `\n\n👉 Sugestão de preço para o seu cliente: *${brl(L.precoCliente)}* à vista (ou ${brl(L.cartaoCliente)} no cartão)`
-    + `\n\nVocê atende o seu cliente e a gente faz o serviço, sem você gastar com bancada, ferramentas ou técnico.`;
+    + `\n\nVocê atende o seu cliente e a gente faz o serviço, sem você gastar com bancada, ferramentas ou técnico, e ganha o seu lucro!`;
 }
 
 // " — desconto de R$ X" (diferença entre o preço do cartão e o à vista)
@@ -1275,8 +1275,8 @@ function textoOrcamento(){
     + (calc.vis ? `${itens.length ? "\n" : ""}• ${nomeVisita()}` : "")
     + (calc.isParc && calc.descValor
         ? `\n\n🤝 *Desconto parceiro aplicado: ${calc.pctDesc} na mão de obra* (-${brl(calc.descValor)})`
-          + `\n\n💳 *Valor parceiro: ${brl(calc.cartao)} em até ${calc.maxParc}x de ${brl(calc.cartao / calc.maxParc)} sem juros*`
-          + `\n🤝 À vista (Pix/dinheiro): *${brl(calc.avista)}*${descontoCartaoTxt()}`
+          + `\n\n💳 *Pagamento no cartão, valor parceiro: ${brl(calc.cartao)} em até ${calc.maxParc}x de ${brl(calc.cartao / calc.maxParc)} sem juros*`
+          + `\n\n🤝 Pagamento à vista (Pix/dinheiro): *${brl(calc.avista)}*`
           + blocoLucroParceiro()
         : `\n\n💳 *${brl(calc.cartao)} em até ${calc.maxParc}x de ${brl(calc.cartao / calc.maxParc)} sem juros*`
           + `\n💵 À vista (Pix/dinheiro/débito): *${brl(calc.avista)}*${descontoCartaoTxt()}`
