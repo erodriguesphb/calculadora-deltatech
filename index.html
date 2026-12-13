@@ -157,13 +157,7 @@
           <p class="hint" id="cadTotal"></p>
           <div class="cadListaBox"><table><tbody id="cadLista"></tbody></table></div>
         </div>
-        <h3 class="dbTit">🗄️ Banco de dados</h3>
-        <p id="dbStatus" class="dbStatus"></p>
-        <div class="btns" style="margin-top:6px">
-          <button class="main hide" id="dbConectar" style="width:auto">📁 Conectar pasta Banco de dados</button>
-          <button class="sec hide" id="dbDesconectar">Parar de gravar na pasta</button>
-        </div>
-        <h3 class="dbTit">☁️ Sincronização automática (GitHub)</h3>
+        <h3 class="dbTit">☁️ Banco de dados · sincronização automática (GitHub)</h3>
         <p id="nuvemStatus" class="dbStatus"></p>
         <div id="nuvemConectarBox" style="margin-top:6px">
           <label for="nuvemToken">Chave do GitHub deste aparelho</label>
@@ -180,11 +174,10 @@
           <label class="sec botaoArquivo">⬆️ Restaurar backup<input type="file" id="cadArquivo" accept=".json,application/json" hidden></label>
           <button class="sec" id="cadPadrao">↺ Lista padrão</button>
         </div>
-        <p class="hint">Os serviços ficam no arquivo <b>Banco de dados/servicos.json</b>, no GitHub e na pasta do programa.
-          <b>☁️ Sincronização:</b> com a chave conectada, tudo o que você cadastrar, editar ou apagar vai para o GitHub na hora,
+        <p class="hint">Os serviços ficam no arquivo <b>Banco de dados/servicos.json</b>, no GitHub.
+          Com a chave conectada, tudo o que você cadastrar, editar ou apagar vai para o GitHub na hora,
           e os outros aparelhos recebem sozinhos (ao abrir, ao voltar para a calculadora e a cada minuto). Sem a chave, o aparelho só recebe.
-          <b>📁 Pasta:</b> no computador (Chrome ou Edge), também dá para gravar na pasta do programa.
-          Uma cópia também fica neste navegador. O preço nunca pode ficar abaixo do mínimo para as horas informadas.</p>
+          Uma cópia também fica neste navegador, para abrir rápido e funcionar sem internet. O preço nunca pode ficar abaixo do mínimo para as horas informadas.</p>
       </details>
     </section>
 
@@ -378,20 +371,15 @@ let tipo = "cliente", visita = 0, desconto = 0, itens = [];
 
 /* =========================================================
    BANCO DE DADOS
-   - Arquivo principal: pasta "Banco de dados/servicos.json" (na raiz do programa)
-   - Leitura: sempre tenta ler o arquivo (funciona online / GitHub Pages)
-   - Gravação no arquivo: Chrome/Edge no computador, depois de "Conectar pasta"
-   - Cópia de segurança no navegador (localStorage), usada se o arquivo não estiver disponível
+   - Cópia oficial: "Banco de dados/servicos.json" no GitHub (ver SINCRONIZAÇÃO abaixo)
+   - Cópia no navegador (localStorage): abre rápido e funciona sem internet
    - Vale sempre a versão mais nova (campo "atualizadoEm")
    ========================================================= */
 const PASTA_DB = "Banco de dados", ARQ_DB = "servicos.json";
 const CHAVE_DB = "deltatech_servicos_v1";
 let LISTA = [];          // [{id, nome, preco, choro, horas, peca}]
 let ATUALIZADO = null;   // data/hora (ISO) da última alteração da lista
-let pasta = null;        // pasta "Banco de dados" conectada (Chrome/Edge)
-let pastaPendente = null;// pasta lembrada, mas que precisa de nova autorização
-let ultimaGravacao = null, erroPasta = null, origemDados = "padrão";
-const suportaPasta = typeof window.showDirectoryPicker === "function";
+let origemDados = "padrão";
 
 const padraoParaLista = () => SERVICOS_PADRAO.map((s, i) => ({ id: "p" + (i + 1), nome: s[0], preco: s[1], choro: s[2], horas: s[4], peca: s[5] }));
 const pacoteAtual = () => ({ app: "Deltatechphb", versao: 1, atualizadoEm: ATUALIZADO, servicos: LISTA });
@@ -413,10 +401,7 @@ function aplicarPacote(p, origem){
   LISTA = p.servicos; ATUALIZADO = p.atualizadoEm; origemDados = origem;
   gravarCache();
   if ($("cadLista")){ preencherSelect(); listarCadastro(); atualizarForm(); }
-  // repassa a versão nova para os outros lugares
-  if (origem === "nuvem"){ nuvem.base = copiaLista(LISTA); if (pasta) gravarNaPasta(); }
-  if (origem === "pasta" && nuvem.token && maisNovo(ATUALIZADO, nuvem.atualizadoEm)) agendarEnvioNuvem(0);
-  statusBanco();
+  if (origem === "nuvem") nuvem.base = copiaLista(LISTA);
 }
 
 // 1) Começa rápido com a cópia do navegador (ou a lista padrão)
@@ -426,7 +411,7 @@ function carregarServicos(){
   LISTA = padraoParaLista(); ATUALIZADO = null; origemDados = "padrão";
 }
 
-// 2) Depois procura o arquivo da pasta "Banco de dados" e usa o mais novo
+// 2) Depois lê o arquivo publicado e, em seguida, o GitHub; usa o mais novo
 async function sincronizarInicio(){
   try {   // leitura pelo endereço (computador com servidor, GitHub Pages, celular)
     const r = await fetch(encodeURI(`${PASTA_DB}/${ARQ_DB}`), { cache: "no-store" });
@@ -436,124 +421,19 @@ async function sincronizarInicio(){
       else if (origemDados === "navegador" && mesmaLista(p.servicos, LISTA)) origemDados = "arquivo";
     }
   } catch (e) { /* aberto direto do computador (file://): o navegador não deixa ler, segue com a cópia */ }
-
-  if (suportaPasta){   // pasta conectada antes (Chrome/Edge)
-    try {
-      const h = await idbGet("pasta");
-      if (h){
-        const perm = await h.queryPermission({ mode: "readwrite" });
-        if (perm === "granted"){ pasta = h; await reconciliarPasta(false); }
-        else pastaPendente = h;
-      }
-    } catch (e) {}
-  }
-  statusBanco();
   nuvemIniciar();
 }
 
-// Grava a lista (sempre no navegador; e no arquivo, se a pasta estiver conectada)
+// Grava a lista (no navegador e, se o aparelho estiver conectado, no GitHub)
 function salvarServicos(){
   ATUALIZADO = new Date().toISOString();
   const ok = gravarCache();
-  if (pasta) gravarNaPasta();
   if (nuvem.token) agendarEnvioNuvem();
-  else if (!ok) alert("Não foi possível salvar. Conecte a pasta Banco de dados ou faça um backup pelo botão ⬇️.");
-  statusBanco();
-  return ok || !!pasta;
-}
-
-async function lerDaPasta(){
-  try { const fh = await pasta.getFileHandle(ARQ_DB); return lerPacote(await (await fh.getFile()).text()); }
-  catch (e) { if (e.name === "NotFoundError") return null; throw e; }
-}
-let filaGravacao = Promise.resolve();
-function gravarNaPasta(){
-  const dados = JSON.stringify(pacoteAtual(), null, 2);
-  filaGravacao = filaGravacao.then(async () => {
-    try {
-      const fh = await pasta.getFileHandle(ARQ_DB, { create: true });
-      const w = await fh.createWritable(); await w.write(dados); await w.close();
-      ultimaGravacao = new Date(); erroPasta = null; origemDados = "arquivo";
-    } catch (e) {
-      erroPasta = e.name === "NotAllowedError" ? "sem permissão" : (e.message || e.name);
-      if (e.name === "NotAllowedError"){ pastaPendente = pasta; pasta = null; }
-    }
-    statusBanco();
-  });
-  return filaGravacao;
-}
-// Compara a pasta com o que está na tela e fica com o mais novo
-async function reconciliarPasta(perguntar){
-  let p;
-  try { p = await lerDaPasta(); }
-  catch (e) { erroPasta = "servicos.json da pasta está inválido"; statusBanco(); return; }
-  if (!p){ if (!ATUALIZADO) ATUALIZADO = new Date().toISOString(); await gravarNaPasta(); return; }
-  if (mesmaLista(p.servicos, LISTA)){ ATUALIZADO = p.atualizadoEm || ATUALIZADO; origemDados = "arquivo"; gravarCache(); statusBanco(); return; }
-  let usarPasta = maisNovo(p.atualizadoEm, ATUALIZADO) || origemDados === "padrão";
-  if (perguntar) usarPasta = confirm(
-    `A pasta "${PASTA_DB}" tem ${p.servicos.length} serviços (salvos em ${fmtData(p.atualizadoEm)}).\n` +
-    `Este navegador tem ${LISTA.length} serviços (salvos em ${fmtData(ATUALIZADO)}).\n\n` +
-    `OK = usar os serviços da PASTA\nCancelar = gravar na pasta os serviços deste NAVEGADOR`);
-  if (usarPasta) aplicarPacote(p, "pasta");
-  else { if (!ATUALIZADO) ATUALIZADO = new Date().toISOString(); await gravarNaPasta(); }
+  else if (!ok) alert("Não foi possível salvar neste navegador. Conecte o aparelho ao GitHub ou faça um backup pelo botão ⬇️.");
+  return ok || !!nuvem.token;
 }
 const fmtData = iso => iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "data desconhecida";
-
-// Botão "Conectar pasta Banco de dados"
-async function conectarPasta(){
-  try {
-    if (pastaPendente){   // já escolhida antes: só pede a permissão de novo
-      if (await pastaPendente.requestPermission({ mode: "readwrite" }) === "granted"){
-        pasta = pastaPendente; pastaPendente = null; erroPasta = null;
-        await reconciliarPasta(true); msgBanco(`✅ Pasta "${PASTA_DB}" autorizada.`); return;
-      }
-    }
-    const h = await window.showDirectoryPicker({ id: "deltatech-banco", mode: "readwrite" });
-    let alvo;
-    if (normal(h.name) === normal(PASTA_DB)) alvo = h;
-    else {
-      try { alvo = await h.getDirectoryHandle(PASTA_DB); }
-      catch (e) {
-        if (!confirm(`A pasta "${h.name}" não tem a pasta "${PASTA_DB}".\nCriar "${PASTA_DB}" dentro dela?`)) return;
-        alvo = await h.getDirectoryHandle(PASTA_DB, { create: true });
-      }
-    }
-    pasta = alvo; pastaPendente = null; erroPasta = null;
-    await idbSet("pasta", alvo);
-    await reconciliarPasta(true);
-    msgBanco(`✅ Pasta "${PASTA_DB}" conectada. Tudo o que mudar será gravado em ${ARQ_DB}.`);
-  } catch (e) {
-    if (e.name !== "AbortError") msgBanco("⚠️ Não foi possível conectar a pasta: " + (e.message || e.name), true);
-  }
-}
-async function desconectarPasta(){
-  if (!confirm(`Parar de gravar na pasta "${PASTA_DB}"? Os serviços continuam salvos neste navegador.`)) return;
-  pasta = null; pastaPendente = null; await idbSet("pasta", null); statusBanco();
-}
 function msgBanco(t, erro){ const m = $("cadMsg"); if (m){ m.className = "hint " + (erro ? "erro" : "ok"); m.textContent = t; } }
-
-function statusBanco(){
-  const el = $("dbStatus"); if (!el) return;
-  const hora = d => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  let html, cls = "dbStatus";
-  if (pasta){
-    html = erroPasta ? `⚠️ Problema na pasta <b>${PASTA_DB}</b>: ${esc(erroPasta)}. Os serviços continuam salvos neste navegador.` :
-      `📁 Salvando na pasta <b>${PASTA_DB}/${ARQ_DB}</b>${ultimaGravacao ? " · gravado às " + hora(ultimaGravacao) : ""}`;
-    cls += erroPasta ? " erro" : " ok";
-  } else if (pastaPendente){
-    html = `🔒 A pasta <b>${PASTA_DB}</b> precisa de autorização de novo. Clique em <b>🔓 Reautorizar pasta</b>.`; cls += " aviso";
-  } else if (suportaPasta){
-    html = `💾 Salvando só neste navegador${origemDados === "arquivo" ? ` (carregado de <b>${PASTA_DB}/${ARQ_DB}</b>)` : ""}. ` +
-      `Clique em <b>📁 Conectar pasta</b> para gravar na pasta <b>${PASTA_DB}</b>.`; cls += " aviso";
-  } else {
-    html = `💾 Salvando neste navegador${origemDados === "arquivo" ? ` · lista carregada de <b>${PASTA_DB}/${ARQ_DB}</b>` : ""}. ` +
-      `Este navegador não grava em pasta (use Chrome ou Edge no computador). Use <b>⬇️ Baixar backup</b> para guardar.`;
-  }
-  el.className = cls; el.innerHTML = html;
-  const b = $("dbConectar"), d = $("dbDesconectar");
-  if (b){ b.classList.toggle("hide", !suportaPasta || !!pasta); b.textContent = pastaPendente ? "🔓 Reautorizar pasta" : "📁 Conectar pasta Banco de dados"; }
-  if (d) d.classList.toggle("hide", !pasta);
-}
 
 /* =========================================================
    SINCRONIZAÇÃO AUTOMÁTICA PELO GITHUB
@@ -586,6 +466,7 @@ async function lerNuvem(forcar){
   if (r.status === 304) return null;
   if (r.status === 404){ nuvem.sha = null; nuvem.atualizadoEm = null; return { vazio: true }; }
   if (r.status === 401) throw new Error("chave inválida ou vencida");
+  if ((r.status === 403 || r.status === 429) && !nuvem.token) return lerNuvemSemLimite();
   if (!r.ok) throw new Error(`GitHub respondeu ${r.status}`);
   const j = await r.json();
   nuvem.etag = r.headers.get("ETag"); nuvem.sha = j.sha;
@@ -595,6 +476,16 @@ async function lerNuvem(forcar){
   return p;
 }
 const copiaLista = l => JSON.parse(JSON.stringify(l));
+// Aparelho sem chave e com o limite de consultas da API esgotado: lê o arquivo direto
+// (sem limite; pode chegar com alguns minutos de atraso). Só leitura, não serve para gravar.
+async function lerNuvemSemLimite(){
+  const r = await fetch(`https://raw.githubusercontent.com/${GITHUB.dono}/${GITHUB.repo}/${GITHUB.ramo}/${GITHUB.caminho.split("/").map(encodeURIComponent).join("/")}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`GitHub respondeu ${r.status}`);
+  const p = lerPacote(await r.text());
+  if (nuvem.atualizadoEm === p.atualizadoEm) return null;
+  nuvem.atualizadoEm = p.atualizadoEm;
+  return p;
+}
 
 // Junta as mudanças: parte da versão do GitHub e reaplica o que ESTE aparelho mudou
 // desde a última sincronização (serviços novos, editados e apagados).
@@ -654,7 +545,6 @@ async function enviarNuvem(tentativa = 0){
       if (p && !p.vazio){
         LISTA = juntarListas(base, LISTA, p.servicos);
         ATUALIZADO = new Date().toISOString(); gravarCache();
-        if (pasta) gravarNaPasta();
         if ($("cadLista")){ preencherSelect(); listarCadastro(); atualizarForm(); }
       }
       return enviarNuvem(tentativa + 1);
@@ -747,12 +637,6 @@ function nuvemIniciar(){
   setInterval(() => { if (!document.hidden) receberNuvem(); }, 60000);
 }
 
-// Guarda a pasta escolhida para lembrar nas próximas vezes (IndexedDB)
-function idbAbrir(){ return new Promise((ok, erro) => { const r = indexedDB.open("deltatech", 1);
-  r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); }); }
-async function idbGet(k){ const db = await idbAbrir(); return new Promise(ok => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(undefined); }); }
-async function idbSet(k, v){ const db = await idbAbrir(); return new Promise((ok, erro) => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k); tx.oncomplete = () => ok(); tx.onerror = () => erro(tx.error); }); }
-
 function validoBasico(s){
   return s && typeof s.id === "string" && typeof s.nome === "string" && s.nome.trim()
     && isFinite(s.preco) && s.preco > 0 && isFinite(s.horas) && s.horas > 0
@@ -795,7 +679,6 @@ function init(){
   iniciarCadastro();
   iniciarSimulador();
   atualizarForm(); render();
-  statusBanco();
   sincronizarInicio();
 }
 
@@ -939,8 +822,6 @@ function iniciarCadastro(){
   $("cadFiltro").addEventListener("input", listarCadastro);
   $("cadBackup").addEventListener("click", baixarBackup);
   $("cadArquivo").addEventListener("change", restaurarBackup);
-  $("dbConectar").addEventListener("click", conectarPasta);
-  $("dbDesconectar").addEventListener("click", desconectarPasta);
   $("cadPadrao").addEventListener("click", () => {
     if (!confirm("Voltar para a lista padrão de serviços? Os serviços que você cadastrou ou editou serão apagados.\n\nDica: faça um backup antes.")) return;
     LISTA = padraoParaLista(); salvarServicos(); depoisDeMudarLista("✅ Lista padrão restaurada.");
