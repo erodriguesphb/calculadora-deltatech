@@ -1,7 +1,7 @@
 {
   "app": "Deltatechphb",
   "versao": 1,
-  "atualizadoEm": "2026-12-13T21:52:16.143Z",
+  "atualizadoEm": "2026-12-13T21:53:10.017Z",
   "servicos": [
     {
       "id": "p1",
@@ -46,7 +46,7 @@
     {
       "id": "p6",
       "nome": "Limpeza de notebook + pasta térmica",
-      "preco": 81,
+      "preco": 80,
       "choro": null,
       "horas": 1.5,
       "peca": false
