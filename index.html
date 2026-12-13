@@ -115,6 +115,18 @@
     font-size:14.5px;max-width:calc(100% - 24px)}
   #avisoVersao button{border:0;border-radius:9px;padding:9px 14px;font-weight:700;cursor:pointer;background:var(--accent);color:#fff;white-space:nowrap}
   #avisoVersao .fechar{background:transparent;color:#cfe3ff;padding:9px 8px;font-weight:400}
+  /* Janelinha de confirmação do "Sincronizar agora" */
+  #janelaSync{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:20px}
+  #janelaSync .caixa{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 22px 18px;max-width:340px;width:100%;
+    text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  #janelaSync .icone{font-size:44px;line-height:1;margin-bottom:10px}
+  #janelaSync .tit{display:block;font-size:18px;margin-bottom:6px}
+  #janelaSync .txt{margin:0 0 14px;color:var(--muted);font-size:14.5px;white-space:pre-line}
+  #janelaSync.ok .caixa{border-color:#2f8f5b} #janelaSync.ok .tit{color:#9be7b8}
+  #janelaSync.erro .caixa{border-color:#a33} #janelaSync.erro .tit{color:#ffb0b0}
+  #janelaSync .btnOk{border:0;border-radius:10px;padding:10px 26px;font-weight:700;cursor:pointer;background:var(--accent);color:#fff}
+  #janelaSync.espera .icone{animation:girar 1.2s linear infinite;display:inline-block}
+  @keyframes girar{to{transform:rotate(360deg)}}
   .rodape{text-align:center;color:var(--muted);font-size:12.5px;padding:4px 16px 26px}
   .rodape button{border:1px solid var(--line);background:var(--card2);color:var(--txt);border-radius:9px;padding:7px 12px;cursor:pointer;font-size:13px;margin-left:8px}
   @media print{
@@ -654,10 +666,59 @@ function desconectarNuvem(){
   statusNuvem(); msgNuvem("Aparelho desconectado.");
 }
 
+// Botão "Sincronizar agora": envia o que estiver pendente, busca o GitHub
+// e mostra o resultado numa janelinha no meio da tela
+async function sincronizarAgora(){
+  const btn = $("nuvemAgora");
+  btn.disabled = true;
+  janelaSync("⏳", "Sincronizando…", "Conferindo com o GitHub.", "espera");
+  const antes = JSON.stringify(LISTA);
+  let enviou = false;
+  try {
+    if (!navigator.onLine) throw new TypeError("offline");
+    if (nuvem.token && (nuvem.timerEnvio || nuvem.estado === "erro" || nuvem.estado === "enviando")){
+      clearTimeout(nuvem.timerEnvio); nuvem.timerEnvio = null;
+      nuvem.ocupado = nuvem.ocupado.then(enviarNuvem);
+      await nuvem.ocupado; enviou = nuvem.estado === "ok";
+    }
+    await receberNuvem(true);
+    if (nuvem.estado === "erro") throw new Error(nuvem.erro);
+    const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const recebeu = JSON.stringify(LISTA) !== antes;
+    const titulo = recebeu ? "Lista atualizada" : enviou ? "Mudanças enviadas" : "Tudo sincronizado";
+    const texto = (recebeu ? "Chegaram as mudanças feitas no outro aparelho. " :
+                   enviou ? "O que você mudou aqui já está no GitHub. " : "Este aparelho já estava igual ao GitHub. ") +
+                  `${LISTA.length} serviços · ${hora}` + (nuvem.token ? "" : "\n(Este aparelho só recebe: para enviar, conecte a chave.)");
+    janelaSync("✅", titulo, texto, "ok");
+  } catch (e) {
+    const m = msgErroRede(e);
+    janelaSync("⚠️", "Não foi possível sincronizar", `${m.charAt(0).toUpperCase() + m.slice(1)}. Suas mudanças continuam salvas neste aparelho` +
+      (nuvem.token ? " e serão enviadas quando der." : "."), "erro");
+  } finally { btn.disabled = false; }
+}
+let timerJanela = null;
+function janelaSync(icone, titulo, texto, tipo){
+  let j = $("janelaSync");
+  if (!j){
+    j = document.createElement("div"); j.id = "janelaSync"; j.setAttribute("role", "alertdialog");
+    j.innerHTML = `<div class="caixa"><div class="icone"></div><b class="tit"></b><p class="txt"></p><button type="button" class="btnOk">OK</button></div>`;
+    j.addEventListener("click", ev => { if (ev.target === j || ev.target.classList.contains("btnOk")) fecharJanelaSync(); });
+    document.body.appendChild(j);
+  }
+  j.className = tipo;
+  j.querySelector(".icone").textContent = icone;
+  j.querySelector(".tit").textContent = titulo;
+  j.querySelector(".txt").textContent = texto;
+  j.querySelector(".btnOk").classList.toggle("hide", tipo === "espera");
+  clearTimeout(timerJanela);
+  if (tipo === "ok") timerJanela = setTimeout(fecharJanelaSync, 3000);   // sucesso fecha sozinho
+}
+function fecharJanelaSync(){ clearTimeout(timerJanela); const j = $("janelaSync"); if (j) j.remove(); }
+
 function nuvemIniciar(){
   $("nuvemConectar").addEventListener("click", conectarNuvem);
   $("nuvemSair").addEventListener("click", desconectarNuvem);
-  $("nuvemAgora").addEventListener("click", () => { if (nuvem.timerEnvio || nuvem.estado === "erro") agendarEnvioNuvem(0); else receberNuvem(true); });
+  $("nuvemAgora").addEventListener("click", sincronizarAgora);
   statusNuvem();
   receberNuvem(true);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) receberNuvem(); });
@@ -717,7 +778,7 @@ function init(){
      e, se for diferente, mostra "Nova versão disponível · Atualizar".
    - Atualizar abre o endereço com ?v=... para o navegador não usar a cópia guardada.
    ========================================================= */
-const VERSAO = "2026-12-13 19:38";
+const VERSAO = "2026-12-13 19:49";
 function atualizarApp(){
   location.replace(location.pathname + "?v=" + Date.now());
 }
