@@ -781,7 +781,7 @@ function init(){
      e, se for diferente, mostra "Nova versão disponível · Atualizar".
    - Atualizar abre o endereço com ?v=... para o navegador não usar a cópia guardada.
    ========================================================= */
-const VERSAO = "2026-12-13 20:24";
+const VERSAO = "2026-12-13 20:28";
 function atualizarApp(){
   location.replace(location.pathname + "?v=" + Date.now());
 }
@@ -1279,7 +1279,12 @@ function textoOrcamento(){
           + `\n\n🤝 Pagamento à vista (Pix/dinheiro): *${brl(calc.avista)}*`
           + blocoLucroParceiro()
         : `\n\n💳 *${brl(calc.cartao)} em até ${calc.maxParc}x de ${brl(calc.cartao / calc.maxParc)} sem juros*`
-          + `\n💵 À vista (Pix/dinheiro/débito): *${brl(calc.avista)}*`)
+          + (calc.descValor
+              // desconto especial de 5% ou 10%: preço antigo riscado e economia em destaque
+              ? `\n💵 À vista (Pix/dinheiro/débito): de ~${brl(subtotalCliente())}~ por *${brl(calc.avista)}*`
+                + `\n\n🎁 *DESCONTO ESPECIAL DE ${calc.pctDesc} À VISTA*`
+                + `\n✅ Você economiza *${brl(calc.descValor)}* pagando no Pix, dinheiro ou débito!`
+              : `\n💵 À vista (Pix/dinheiro/débito): *${brl(calc.avista)}*`))
     + `\n\nOrçamento válido por 7 dias.`;
 }
 
@@ -1332,6 +1337,9 @@ function imprimir(){
       <tr><td style="padding-top:10px;border-top:1px solid #999"><b>${calc.isParc && calc.descValor ? "Valor parceiro no cartão de crédito" : "Cartão de crédito"}</b> — em até ${calc.maxParc}x de ${brl(calc.cartao / calc.maxParc)} sem juros</td><td style="text-align:right;padding-top:10px;border-top:1px solid #999"><b>${brl(calc.cartao)}</b></td></tr>
       <tr><td><b>${calc.isParc && calc.descValor ? "Valor parceiro à vista" : "À vista"} (Pix, dinheiro, débito)</b>${descontoCartaoTxt()}</td><td style="text-align:right"><b>${brl(calc.avista)}</b></td></tr>
     </table>
+    ${!calc.isParc && calc.descValor ? `<div style="margin-top:16px;padding:12px 14px;border:2px solid #1fa855;border-radius:8px;background:#eafaf0;font-size:16px">
+      🎁 <b>DESCONTO ESPECIAL DE ${calc.pctDesc} À VISTA</b><br>
+      De <s>${brl(subtotalCliente())}</s> por <b>${brl(calc.avista)}</b> no Pix, dinheiro ou débito: você economiza <b>${brl(calc.descValor)}</b>!</div>` : ""}
     ${(L => L ? `<div style="margin-top:20px;padding:12px 14px;border:1px solid #999;border-radius:8px">
       <b>💡 Por que vale a pena para você, parceiro:</b>
       <table style="width:100%;border-collapse:collapse;margin-top:6px">
