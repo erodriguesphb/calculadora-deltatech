@@ -1,7 +1,7 @@
 {
   "app": "Deltatechphb",
   "versao": 1,
-  "atualizadoEm": "2026-12-13T21:53:10.017Z",
+  "atualizadoEm": "2026-12-13T23:36:20.457Z",
   "servicos": [
     {
       "id": "p1",
@@ -137,6 +137,14 @@
       "preco": 100,
       "choro": null,
       "horas": 2,
+      "peca": false
+    },
+    {
+      "id": "smxmhfy08dtv6",
+      "nome": "Conserto de placa de Xbox",
+      "preco": 220,
+      "choro": 200,
+      "horas": 3,
       "peca": false
     }
   ]
