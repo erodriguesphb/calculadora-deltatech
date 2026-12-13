@@ -66,6 +66,8 @@
   .minimo.bad{background:#3d1d1d;color:#ffc4c4}
   .liq td{font-size:13px;padding:6px 4px}
   .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  button.main.whats{background:#1fa855;width:100%;font-size:15px;padding:12px 14px}
+  button.main.whats:hover{filter:brightness(1.08)}
   details{margin-top:4px}
   summary{cursor:pointer;color:var(--muted);font-size:13px}
   .params{font-size:13px;color:var(--muted);line-height:1.7;margin-top:8px}
@@ -295,7 +297,8 @@
         <p class="hint">Cálculo igual ao do app PagBank (taxa + antecipação de 1,65% ao mês por parcela). O preço no cartão usa as taxas mais caras, então em qualquer bandeira você recebe pelo menos o valor à vista.</p>
       </details>
       <div class="btns">
-        <button class="sec" onclick="copiar()">📋 Copiar para WhatsApp</button>
+        <button class="main whats" onclick="enviarWhats()">📲 Enviar no WhatsApp</button>
+        <button class="sec" onclick="copiar()">📋 Copiar texto</button>
         <button class="sec soPC" onclick="imprimir()">🖨️ Imprimir</button>
         <button class="sec" onclick="inicio()">🗑️ Novo orçamento</button>
       </div>
@@ -778,7 +781,7 @@ function init(){
      e, se for diferente, mostra "Nova versão disponível · Atualizar".
    - Atualizar abre o endereço com ?v=... para o navegador não usar a cópia guardada.
    ========================================================= */
-const VERSAO = "2026-12-13 19:49";
+const VERSAO = "2026-12-13 19:55";
 function atualizarApp(){
   location.replace(location.pathname + "?v=" + Date.now());
 }
@@ -1260,9 +1263,9 @@ function blocoLucroParceiro(){
 // " — desconto de R$ X" (diferença entre o preço do cartão e o à vista)
 const descontoCartaoTxt = () => calc.cartao - calc.avista > 0.004 ? ` — desconto de ${brl(calc.cartao - calc.avista)}` : "";
 
-function copiar(){
-  if (!temOrcamento()) return;
-  const t = `*Deltatechphb - Orçamento*\n`
+// Texto do orçamento para o WhatsApp
+function textoOrcamento(){
+  return `*Deltatechphb - Orçamento*\n`
     + ($("cliente").value ? `Cliente: ${$("cliente").value}\n` : "")
     + ($("equipamento").value ? `Equipamento: ${$("equipamento").value}\n` : "")
     + ($("modelo").value ? `Modelo: ${$("modelo").value}\n` : "")
@@ -1282,6 +1285,26 @@ function copiar(){
           + `\n💵 À vista (Pix/dinheiro/débito): *${brl(calc.avista)}*${descontoCartaoTxt()}`
           + (calc.descValor ? `\n🏷️ Já inclui desconto especial de ${brl(calc.descValor)}` : ""))
     + `\n\nOrçamento válido por 7 dias.`;
+}
+
+// Abre o WhatsApp com o orçamento já escrito.
+// Celular: abre a lista de compartilhar do aparelho, onde aparecem WhatsApp e WhatsApp Business.
+// PC: abre a página do WhatsApp, que oferece o app do PC (normal ou Business) ou o WhatsApp Web.
+const telaDeToque = () => matchMedia("(hover:none) and (pointer:coarse)").matches;
+async function enviarWhats(){
+  if (!temOrcamento()){ $("msg").textContent = "Adicione um serviço ao orçamento primeiro."; return; }
+  const t = textoOrcamento();
+  if (telaDeToque() && navigator.share){
+    try { await navigator.share({ text: t }); $("msg").textContent = ""; return; }
+    catch (e) { if (e.name === "AbortError") return; }   // fechou a lista sem escolher
+  }
+  window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(t), "_blank", "noopener");
+  $("msg").textContent = "📲 Abrindo o WhatsApp… escolha o contato e envie.";
+}
+
+function copiar(){
+  if (!temOrcamento()) return;
+  const t = textoOrcamento();
   const ok = () => $("msg").textContent = "✅ Copiado! Cole no WhatsApp.";
   const fallback = () => {   // para navegadores que bloqueiam a área de transferência
     const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta);
