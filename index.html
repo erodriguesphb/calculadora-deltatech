@@ -170,6 +170,7 @@
           <input id="nuvemToken" type="password" autocomplete="off" spellcheck="false" placeholder="Cole aqui a chave (começa com github_pat_)">
           <div class="btns" style="margin-top:6px"><button class="main" id="nuvemConectar" style="width:auto">☁️ Conectar este aparelho</button></div>
         </div>
+        <p class="hint" id="nuvemMsg"></p>
         <div class="btns hide" id="nuvemConectadoBox" style="margin-top:6px">
           <button class="sec" id="nuvemAgora">🔄 Sincronizar agora</button>
           <button class="sec" id="nuvemSair">Desconectar este aparelho</button>
@@ -692,13 +693,24 @@ function statusNuvem(){
   $("nuvemConectadoBox").classList.toggle("hide", !nuvem.token);
 }
 
+// Aviso logo abaixo do quadro de sincronização (onde a pessoa está olhando)
+function msgNuvem(t, tipo){ const m = $("nuvemMsg"); if (m){ m.className = "hint " + (tipo || ""); m.textContent = t; } }
 async function conectarNuvem(){
-  const t = $("nuvemToken").value.trim();
-  if (!/^(github_pat_|ghp_)\w{20,}$/.test(t)){ msgBanco("⚠️ Essa chave não parece certa. Ela começa com github_pat_ e é bem comprida.", true); return; }
+  const t = $("nuvemToken").value.replace(/\s+/g, "");   // tira espaços e quebras de linha da cópia
+  const btn = $("nuvemConectar");
+  if (!t){ msgNuvem("⚠️ Cole a chave no campo acima antes de clicar.", "erro"); return; }
+  if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t)){
+    msgNuvem(`⚠️ Essa chave não parece certa: ela deve começar com github_pat_ (a que foi colada começa com "${esc(t.slice(0, 11))}…" e tem ${t.length} caracteres).`, "erro"); return; }
+  btn.disabled = true; btn.textContent = "⏳ Conectando…"; msgNuvem("Conferindo a chave com o GitHub…");
+  try { await conectarNuvemCom(t); }
+  finally { btn.disabled = false; btn.textContent = "☁️ Conectar este aparelho"; }
+}
+async function conectarNuvemCom(t){
   try {
     const r = await fetch("https://api.github.com/user", { headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${t}` } });
-    if (r.status === 401){ msgBanco("⚠️ O GitHub não aceitou essa chave (pode estar errada ou vencida).", true); return; }
-  } catch (e) { msgBanco("⚠️ Sem conexão com o GitHub. Tente de novo com internet.", true); return; }
+    if (r.status === 401){ msgNuvem("⚠️ O GitHub não aceitou essa chave (pode ter sido copiada errada, apagada ou estar vencida).", "erro"); return; }
+    if (!r.ok){ msgNuvem(`⚠️ O GitHub respondeu ${r.status}. Tente de novo em instantes.`, "erro"); return; }
+  } catch (e) { msgNuvem("⚠️ Sem conexão com o GitHub. Tente de novo com internet.", "erro"); return; }
   nuvem.token = t; $("nuvemToken").value = "";
   try { localStorage.setItem(CHAVE_TOKEN, t); } catch (e) {}
   // compara este aparelho com o GitHub
@@ -715,13 +727,13 @@ async function conectarNuvem(){
     if (nuvem.estado !== "enviando"){ nuvem.estado = "ok"; nuvem.erro = null; nuvem.ultima = new Date(); }
   } catch (e) { nuvem.estado = "erro"; nuvem.erro = e.message; }
   statusNuvem();
-  msgBanco("✅ Aparelho conectado. Agora tudo o que mudar aqui vai para o GitHub, e os outros aparelhos recebem sozinhos.");
+  msgNuvem("✅ Aparelho conectado. Agora tudo o que mudar aqui vai para o GitHub, e os outros aparelhos recebem sozinhos.", "ok");
 }
 function desconectarNuvem(){
   if (!confirm("Desconectar este aparelho? Ele continua recebendo as mudanças, mas o que você editar aqui não vai mais para os outros aparelhos.")) return;
   nuvem.token = ""; clearTimeout(nuvem.timerEnvio); nuvem.timerEnvio = null; nuvem.estado = "ok";
   try { localStorage.removeItem(CHAVE_TOKEN); } catch (e) {}
-  statusNuvem();
+  statusNuvem(); msgNuvem("Aparelho desconectado.");
 }
 
 function nuvemIniciar(){
