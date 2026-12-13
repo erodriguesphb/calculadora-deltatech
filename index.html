@@ -781,7 +781,7 @@ function init(){
      e, se for diferente, mostra "Nova versão disponível · Atualizar".
    - Atualizar abre o endereço com ?v=... para o navegador não usar a cópia guardada.
    ========================================================= */
-const VERSAO = "2026-12-13 19:55";
+const VERSAO = "2026-12-13 20:00";
 function atualizarApp(){
   location.replace(location.pathname + "?v=" + Date.now());
 }
@@ -1270,14 +1270,11 @@ function textoOrcamento(){
     + ($("equipamento").value ? `Equipamento: ${$("equipamento").value}\n` : "")
     + ($("modelo").value ? `Modelo: ${$("modelo").value}\n` : "")
     + ($("servicoDesc").value ? `Serviço/defeito: ${$("servicoDesc").value}\n` : "")
-    + itens.map(it => `• ${nomeItem(it)}: ${brl(precoServico(it, calc.tpPreco))}`
-        + (it.custoPeca ? `\n   + Peça: ${brl(vendaPeca(it.custoPeca))}` : "")).join("\n")
-    + (calc.vis ? `${itens.length ? "\n" : ""}• ${nomeVisita()}: ${brl(calc.vis)}` : "")
+    // só a descrição de cada serviço (os valores vão nos totais abaixo)
+    + itens.map(it => `• ${nomeItem(it)}` + (it.custoPeca ? `\n   + Peça` : "")).join("\n")
+    + (calc.vis ? `${itens.length ? "\n" : ""}• ${nomeVisita()}` : "")
     + (calc.isParc && calc.descValor
-        ? (itens.length > 1 || calc.vis || itens.some(it => it.custoPeca)
-            ? `\n_(valores para o cliente final · total ${brl(subtotalCliente())})_`
-            : `\n_(valor para o cliente final)_`)
-          + `\n\n🤝 *Desconto parceiro aplicado: ${calc.pctDesc} na mão de obra* (-${brl(calc.descValor)})`
+        ? `\n\n🤝 *Desconto parceiro aplicado: ${calc.pctDesc} na mão de obra* (-${brl(calc.descValor)})`
           + `\n\n💳 *Valor parceiro: ${brl(calc.cartao)} em até ${calc.maxParc}x de ${brl(calc.cartao / calc.maxParc)} sem juros*`
           + `\n🤝 À vista (Pix/dinheiro): *${brl(calc.avista)}*${descontoCartaoTxt()}`
           + blocoLucroParceiro()
