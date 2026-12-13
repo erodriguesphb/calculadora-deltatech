@@ -781,7 +781,7 @@ function init(){
      e, se for diferente, mostra "Nova versão disponível · Atualizar".
    - Atualizar abre o endereço com ?v=... para o navegador não usar a cópia guardada.
    ========================================================= */
-const VERSAO = "2026-12-13 20:08";
+const VERSAO = "2026-12-13 20:22";
 function atualizarApp(){
   location.replace(location.pathname + "?v=" + Date.now());
 }
@@ -1279,7 +1279,7 @@ function textoOrcamento(){
           + `\n\n🤝 Pagamento à vista (Pix/dinheiro): *${brl(calc.avista)}*`
           + blocoLucroParceiro()
         : `\n\n💳 *${brl(calc.cartao)} em até ${calc.maxParc}x de ${brl(calc.cartao / calc.maxParc)} sem juros*`
-          + `\n💵 À vista (Pix/dinheiro/débito): *${brl(calc.avista)}*${descontoCartaoTxt()}`
+          + `\n💵 À vista (Pix/dinheiro/débito): *${brl(calc.avista)}*`
           + (calc.descValor ? `\n🏷️ Já inclui desconto especial de ${brl(calc.descValor)}` : ""))
     + `\n\nOrçamento válido por 7 dias.`;
 }
