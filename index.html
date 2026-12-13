@@ -163,14 +163,26 @@
           <button class="main hide" id="dbConectar" style="width:auto">📁 Conectar pasta Banco de dados</button>
           <button class="sec hide" id="dbDesconectar">Parar de gravar na pasta</button>
         </div>
+        <h3 class="dbTit">☁️ Sincronização automática (GitHub)</h3>
+        <p id="nuvemStatus" class="dbStatus"></p>
+        <div id="nuvemConectarBox" style="margin-top:6px">
+          <label for="nuvemToken">Chave do GitHub deste aparelho</label>
+          <input id="nuvemToken" type="password" autocomplete="off" spellcheck="false" placeholder="Cole aqui a chave (começa com github_pat_)">
+          <div class="btns" style="margin-top:6px"><button class="main" id="nuvemConectar" style="width:auto">☁️ Conectar este aparelho</button></div>
+        </div>
+        <div class="btns hide" id="nuvemConectadoBox" style="margin-top:6px">
+          <button class="sec" id="nuvemAgora">🔄 Sincronizar agora</button>
+          <button class="sec" id="nuvemSair">Desconectar este aparelho</button>
+        </div>
         <div class="btns">
           <button class="sec" id="cadBackup">⬇️ Baixar backup</button>
           <label class="sec botaoArquivo">⬆️ Restaurar backup<input type="file" id="cadArquivo" accept=".json,application/json" hidden></label>
           <button class="sec" id="cadPadrao">↺ Lista padrão</button>
         </div>
-        <p class="hint">Os serviços ficam no arquivo <b>Banco de dados/servicos.json</b>, na pasta do programa.
-          No computador (Chrome ou Edge), clique em <b>📁 Conectar pasta</b> uma vez e escolha a pasta do programa: tudo o que mudar é gravado lá na hora.
-          Online (GitHub) e no celular, a calculadora lê esse arquivo automaticamente.
+        <p class="hint">Os serviços ficam no arquivo <b>Banco de dados/servicos.json</b>, no GitHub e na pasta do programa.
+          <b>☁️ Sincronização:</b> com a chave conectada, tudo o que você cadastrar, editar ou apagar vai para o GitHub na hora,
+          e os outros aparelhos recebem sozinhos (ao abrir, ao voltar para a calculadora e a cada minuto). Sem a chave, o aparelho só recebe.
+          <b>📁 Pasta:</b> no computador (Chrome ou Edge), também dá para gravar na pasta do programa.
           Uma cópia também fica neste navegador. O preço nunca pode ficar abaixo do mínimo para as horas informadas.</p>
       </details>
     </section>
@@ -400,6 +412,9 @@ function aplicarPacote(p, origem){
   LISTA = p.servicos; ATUALIZADO = p.atualizadoEm; origemDados = origem;
   gravarCache();
   if ($("cadLista")){ preencherSelect(); listarCadastro(); atualizarForm(); }
+  // repassa a versão nova para os outros lugares
+  if (origem === "nuvem"){ nuvem.base = copiaLista(LISTA); if (pasta) gravarNaPasta(); }
+  if (origem === "pasta" && nuvem.token && maisNovo(ATUALIZADO, nuvem.atualizadoEm)) agendarEnvioNuvem(0);
   statusBanco();
 }
 
@@ -432,6 +447,7 @@ async function sincronizarInicio(){
     } catch (e) {}
   }
   statusBanco();
+  nuvemIniciar();
 }
 
 // Grava a lista (sempre no navegador; e no arquivo, se a pasta estiver conectada)
@@ -439,6 +455,7 @@ function salvarServicos(){
   ATUALIZADO = new Date().toISOString();
   const ok = gravarCache();
   if (pasta) gravarNaPasta();
+  if (nuvem.token) agendarEnvioNuvem();
   else if (!ok) alert("Não foi possível salvar. Conecte a pasta Banco de dados ou faça um backup pelo botão ⬇️.");
   statusBanco();
   return ok || !!pasta;
@@ -476,7 +493,7 @@ async function reconciliarPasta(perguntar){
     `A pasta "${PASTA_DB}" tem ${p.servicos.length} serviços (salvos em ${fmtData(p.atualizadoEm)}).\n` +
     `Este navegador tem ${LISTA.length} serviços (salvos em ${fmtData(ATUALIZADO)}).\n\n` +
     `OK = usar os serviços da PASTA\nCancelar = gravar na pasta os serviços deste NAVEGADOR`);
-  if (usarPasta) aplicarPacote(p, "arquivo");
+  if (usarPasta) aplicarPacote(p, "pasta");
   else { if (!ATUALIZADO) ATUALIZADO = new Date().toISOString(); await gravarNaPasta(); }
 }
 const fmtData = iso => iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "data desconhecida";
@@ -535,6 +552,187 @@ function statusBanco(){
   const b = $("dbConectar"), d = $("dbDesconectar");
   if (b){ b.classList.toggle("hide", !suportaPasta || !!pasta); b.textContent = pastaPendente ? "🔓 Reautorizar pasta" : "📁 Conectar pasta Banco de dados"; }
   if (d) d.classList.toggle("hide", !pasta);
+}
+
+/* =========================================================
+   SINCRONIZAÇÃO AUTOMÁTICA PELO GITHUB
+   - O arquivo "Banco de dados/servicos.json" do repositório é a cópia oficial.
+   - Leitura: pela API do GitHub (não precisa de chave; repositório público).
+   - Gravação: precisa da chave (token) do aparelho, guardada só neste navegador.
+   - Recebe mudanças ao abrir, ao voltar para a página e a cada minuto.
+   - Vale sempre a versão mais nova (campo "atualizadoEm").
+   ========================================================= */
+const GITHUB = { dono: "erodriguesphb", repo: "calculadora-deltatech", ramo: "main", caminho: `${PASTA_DB}/${ARQ_DB}` };
+const CHAVE_TOKEN = "deltatech_github_token";
+const nuvem = {
+  token: (() => { try { return localStorage.getItem(CHAVE_TOKEN) || ""; } catch (e) { return ""; } })(),
+  sha: null,            // versão do arquivo no GitHub (necessária para gravar)
+  etag: null,           // para perguntar "mudou?" sem gastar o limite da API
+  atualizadoEm: null,   // "atualizadoEm" da versão que está no GitHub
+  estado: "inicio",     // inicio | ok | enviando | erro
+  erro: null, ultima: null, timerEnvio: null, ocupado: Promise.resolve(),
+  base: null,           // última lista igual nos dois lados (para juntar mudanças de dois aparelhos)
+};
+const urlNuvem = () => `https://api.github.com/repos/${GITHUB.dono}/${GITHUB.repo}/contents/${GITHUB.caminho.split("/").map(encodeURIComponent).join("/")}`;
+const b64paraTexto = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, "")), c => c.charCodeAt(0)));
+const textoParaB64 = t => { const bytes = new TextEncoder().encode(t); let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+const cabecalhos = extra => ({ Accept: "application/vnd.github+json", ...(nuvem.token ? { Authorization: `Bearer ${nuvem.token}` } : {}), ...extra });
+
+// Lê o arquivo do GitHub. Devolve null se nada mudou desde a última leitura.
+async function lerNuvem(forcar){
+  const r = await fetch(urlNuvem() + `?ref=${GITHUB.ramo}`, { cache: "no-store",
+    headers: cabecalhos(!forcar && nuvem.etag ? { "If-None-Match": nuvem.etag } : {}) });
+  if (r.status === 304) return null;
+  if (r.status === 404){ nuvem.sha = null; nuvem.atualizadoEm = null; return { vazio: true }; }
+  if (r.status === 401) throw new Error("chave inválida ou vencida");
+  if (!r.ok) throw new Error(`GitHub respondeu ${r.status}`);
+  const j = await r.json();
+  nuvem.etag = r.headers.get("ETag"); nuvem.sha = j.sha;
+  const p = lerPacote(b64paraTexto(j.content));
+  nuvem.atualizadoEm = p.atualizadoEm;
+  if (mesmaLista(p.servicos, LISTA)) nuvem.base = copiaLista(p.servicos);
+  return p;
+}
+const copiaLista = l => JSON.parse(JSON.stringify(l));
+
+// Junta as mudanças: parte da versão do GitHub e reaplica o que ESTE aparelho mudou
+// desde a última sincronização (serviços novos, editados e apagados).
+function juntarListas(base, local, remoto){
+  const porId = l => new Map(l.map(s => [s.id, s]));
+  const B = porId(base || []), L = porId(local), res = copiaLista(remoto);
+  const R = porId(res);
+  for (const s of local){
+    const b = B.get(s.id);
+    if (b && mesmaLista(b, s)) continue;            // não mudou aqui
+    if (R.has(s.id)) res[res.indexOf(R.get(s.id))] = copiaLista(s);
+    else res.push(copiaLista(s));                    // novo aqui (ou editado aqui e apagado lá)
+  }
+  for (const b of base || []) if (!L.has(b.id) && R.has(b.id)) res.splice(res.indexOf(R.get(b.id)), 1);   // apagado aqui
+  return res;
+}
+
+// Busca a versão do GitHub e aplica se for mais nova que a deste aparelho
+function receberNuvem(forcar){
+  nuvem.ocupado = nuvem.ocupado.then(async () => {
+    if (nuvem.estado === "enviando" || nuvem.timerEnvio) return;   // há mudança local esperando para subir
+    try {
+      const p = await lerNuvem(forcar);
+      if (p && !p.vazio){
+        if (maisNovo(p.atualizadoEm, ATUALIZADO) && !mesmaLista(p.servicos, LISTA)) aplicarPacote(p, "nuvem");
+        else if (mesmaLista(p.servicos, LISTA)){ if (maisNovo(p.atualizadoEm, ATUALIZADO)) { ATUALIZADO = p.atualizadoEm; gravarCache(); } }
+        else if (nuvem.token && maisNovo(ATUALIZADO, p.atualizadoEm)) agendarEnvioNuvem(0);   // este aparelho tem mudança mais nova
+      } else if (p && p.vazio && nuvem.token) agendarEnvioNuvem(0);
+      if (!nuvem.timerEnvio) nuvem.estado = "ok";
+      nuvem.erro = null; nuvem.ultima = new Date();
+    } catch (e) { nuvem.estado = "erro"; nuvem.erro = msgErroRede(e); }
+    statusNuvem();
+  });
+  return nuvem.ocupado;
+}
+const msgErroRede = e => e instanceof TypeError ? "sem conexão com a internet" : (e.message || "erro desconhecido");
+
+// Envia para o GitHub (espera um instante para juntar várias mudanças seguidas)
+function agendarEnvioNuvem(espera = 1200){
+  if (!nuvem.token) return;
+  clearTimeout(nuvem.timerEnvio);
+  nuvem.estado = "enviando"; statusNuvem();
+  nuvem.timerEnvio = setTimeout(() => { nuvem.timerEnvio = null; nuvem.ocupado = nuvem.ocupado.then(enviarNuvem); }, espera);
+}
+async function enviarNuvem(tentativa = 0){
+  if (!nuvem.token) return;
+  nuvem.estado = "enviando"; statusNuvem();
+  try {
+    if (!nuvem.sha && tentativa === 0) await lerNuvem(true).catch(() => {});
+    const corpoLista = JSON.stringify(LISTA);   // o que está sendo enviado (vira a nova "base")
+    const corpo = { message: `Serviços atualizados (${new Date().toLocaleString("pt-BR")})`,
+      content: textoParaB64(JSON.stringify(pacoteAtual(), null, 2) + "\n"), branch: GITHUB.ramo, ...(nuvem.sha ? { sha: nuvem.sha } : {}) };
+    const r = await fetch(urlNuvem(), { method: "PUT", headers: cabecalhos({ "Content-Type": "application/json" }), body: JSON.stringify(corpo) });
+    if ((r.status === 409 || r.status === 422) && tentativa < 3){
+      // outro aparelho gravou antes: junta as duas mudanças e envia de novo
+      const base = nuvem.base, p = await lerNuvem(true);
+      if (p && !p.vazio){
+        LISTA = juntarListas(base, LISTA, p.servicos);
+        ATUALIZADO = new Date().toISOString(); gravarCache();
+        if (pasta) gravarNaPasta();
+        if ($("cadLista")){ preencherSelect(); listarCadastro(); atualizarForm(); }
+      }
+      return enviarNuvem(tentativa + 1);
+    }
+    if (r.status === 401) throw new Error("chave inválida ou vencida");
+    if (r.status === 403 || r.status === 404) throw new Error("a chave não tem permissão para gravar neste repositório");
+    if (!r.ok) throw new Error(`GitHub respondeu ${r.status}`);
+    const j = await r.json();
+    nuvem.sha = j.content && j.content.sha; nuvem.etag = null; nuvem.atualizadoEm = ATUALIZADO;
+    nuvem.base = JSON.parse(corpoLista);
+    nuvem.estado = "ok"; nuvem.erro = null; nuvem.ultima = new Date();
+  } catch (e) {
+    nuvem.estado = "erro"; nuvem.erro = msgErroRede(e);
+    if (!/chave/.test(nuvem.erro)) setTimeout(() => { if (nuvem.estado === "erro") agendarEnvioNuvem(0); }, 30000);   // tenta de novo
+  }
+  statusNuvem();
+}
+
+function statusNuvem(){
+  const el = $("nuvemStatus"); if (!el) return;
+  const hora = d => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  let html, cls = "dbStatus";
+  if (nuvem.estado === "erro"){
+    html = `⚠️ Sincronização com problema: ${esc(nuvem.erro)}. As mudanças continuam salvas neste aparelho` +
+      (nuvem.token ? " e serão enviadas quando der." : "."); cls += " erro";
+  } else if (!nuvem.token){
+    html = `📥 Este aparelho <b>recebe</b> as mudanças do GitHub${nuvem.ultima ? " (conferido às " + hora(nuvem.ultima) + ")" : ""}, mas <b>não envia</b>. ` +
+      `Para o que você editar aqui ir para os outros aparelhos, cole a chave abaixo.`; cls += " aviso";
+  } else if (nuvem.estado === "enviando"){
+    html = `⏳ Enviando as mudanças para o GitHub…`;
+  } else {
+    html = `☁️ Sincronizado com o GitHub${nuvem.ultima ? " · " + hora(nuvem.ultima) : ""}. Edite aqui ou em outro aparelho: tudo se atualiza sozinho.`; cls += " ok";
+  }
+  el.className = cls; el.innerHTML = html;
+  $("nuvemConectarBox").classList.toggle("hide", !!nuvem.token);
+  $("nuvemConectadoBox").classList.toggle("hide", !nuvem.token);
+}
+
+async function conectarNuvem(){
+  const t = $("nuvemToken").value.trim();
+  if (!/^(github_pat_|ghp_)\w{20,}$/.test(t)){ msgBanco("⚠️ Essa chave não parece certa. Ela começa com github_pat_ e é bem comprida.", true); return; }
+  try {
+    const r = await fetch("https://api.github.com/user", { headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${t}` } });
+    if (r.status === 401){ msgBanco("⚠️ O GitHub não aceitou essa chave (pode estar errada ou vencida).", true); return; }
+  } catch (e) { msgBanco("⚠️ Sem conexão com o GitHub. Tente de novo com internet.", true); return; }
+  nuvem.token = t; $("nuvemToken").value = "";
+  try { localStorage.setItem(CHAVE_TOKEN, t); } catch (e) {}
+  // compara este aparelho com o GitHub
+  try {
+    const p = await lerNuvem(true);
+    if (p && !p.vazio && !mesmaLista(p.servicos, LISTA)){
+      const usarNuvem = confirm(
+        `O GitHub tem ${p.servicos.length} serviços (salvos em ${fmtData(p.atualizadoEm)}).\n` +
+        `Este aparelho tem ${LISTA.length} serviços (salvos em ${fmtData(ATUALIZADO)}).\n\n` +
+        `OK = usar os serviços do GITHUB\nCancelar = enviar para o GitHub os serviços deste APARELHO`);
+      if (usarNuvem) aplicarPacote(p, "nuvem");
+      else { nuvem.base = copiaLista(p.servicos); ATUALIZADO = new Date().toISOString(); gravarCache(); agendarEnvioNuvem(0); }
+    }
+    if (nuvem.estado !== "enviando"){ nuvem.estado = "ok"; nuvem.erro = null; nuvem.ultima = new Date(); }
+  } catch (e) { nuvem.estado = "erro"; nuvem.erro = e.message; }
+  statusNuvem();
+  msgBanco("✅ Aparelho conectado. Agora tudo o que mudar aqui vai para o GitHub, e os outros aparelhos recebem sozinhos.");
+}
+function desconectarNuvem(){
+  if (!confirm("Desconectar este aparelho? Ele continua recebendo as mudanças, mas o que você editar aqui não vai mais para os outros aparelhos.")) return;
+  nuvem.token = ""; clearTimeout(nuvem.timerEnvio); nuvem.timerEnvio = null; nuvem.estado = "ok";
+  try { localStorage.removeItem(CHAVE_TOKEN); } catch (e) {}
+  statusNuvem();
+}
+
+function nuvemIniciar(){
+  $("nuvemConectar").addEventListener("click", conectarNuvem);
+  $("nuvemSair").addEventListener("click", desconectarNuvem);
+  $("nuvemAgora").addEventListener("click", () => { if (nuvem.timerEnvio || nuvem.estado === "erro") agendarEnvioNuvem(0); else receberNuvem(true); });
+  statusNuvem();
+  receberNuvem(true);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) receberNuvem(); });
+  window.addEventListener("focus", () => receberNuvem());
+  setInterval(() => { if (!document.hidden) receberNuvem(); }, 60000);
 }
 
 // Guarda a pasta escolhida para lembrar nas próximas vezes (IndexedDB)
