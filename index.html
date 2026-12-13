@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deltatechphb · Calculadora de Preços</title>
+<link rel="icon" href="img/logo-deltatech.webp">
+<style>
+  :root{
+    --bg:#0f1720; --card:#17212c; --card2:#1e2a37; --line:#2b3a4a;
+    --txt:#e6edf3; --muted:#8fa3b8; --accent:#2f9bff; --ok:#2ecc71; --warn:#f5a623; --bad:#ff5d5d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:15px}
+  header{padding:18px 28px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    position:sticky;top:0;z-index:10;background:var(--bg)}
+  header .inicio{margin-left:auto;cursor:pointer;border:0;border-radius:10px;padding:11px 18px;font-weight:700;font-size:14.5px;background:var(--accent);color:#fff}
+  header .inicio:hover{filter:brightness(1.1)}
+  header .logo{height:62px;width:auto;display:block}
+  header h1{font-size:20px;margin:0}
+  header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  main{max-width:1150px;margin:0 auto;padding:22px;display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}
+  @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+  .grid>*,.col,.card{min-width:0}
+  .col{display:flex;flex-direction:column;gap:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .card h2{font-size:16px;margin:0 0 12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .full{grid-column:1/-1}
+  label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+  input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:14.5px}
+  input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+  .seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+  .seg button{flex:1;background:none;color:var(--muted);border:0;padding:9px;border-radius:8px;font-weight:600;cursor:pointer;font-size:14px}
+  .seg button.on{background:var(--accent);color:#fff}
+  .chk{display:flex;align-items:center;gap:8px}
+  .chk input{width:auto}
+  .chk label{margin:0;color:var(--txt);font-size:14px}
+  .hide{display:none!important}
+  button.main{cursor:pointer;border:0;border-radius:8px;padding:11px 14px;font-weight:600;font-size:14px;background:var(--accent);color:#fff;width:100%}
+  button.sec{cursor:pointer;border-radius:8px;padding:10px 14px;font-weight:600;font-size:13.5px;background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+  td.v{text-align:right;white-space:nowrap}
+  td .s{display:block;font-size:12px;color:var(--muted)}
+  .x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:17px;padding:0 4px}
+  .x:hover{color:var(--bad)}
+  .vazio{color:var(--muted);font-size:14px;text-align:center;padding:16px 0}
+  .precos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .preco{border-radius:12px;padding:14px;text-align:center;border:1px solid}
+  .preco.av{background:#123a28;border-color:#1f6a45}
+  .preco.ct{background:#12304f;border-color:#2c4c75}
+  .preco .l{font-size:12.5px;color:var(--muted)}
+  .preco .val{font-size:30px;font-weight:800;margin:4px 0 2px}
+  .preco .p{font-size:13px}
+  .minimo{padding:10px 14px;border-radius:10px;background:#3d3018;color:#ffe2ad;font-size:13.5px;margin-bottom:14px}
+  .minimo.bad{background:#3d1d1d;color:#ffc4c4}
+  .liq td{font-size:13px;padding:6px 4px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  details{margin-top:4px}
+  summary{cursor:pointer;color:var(--muted);font-size:13px}
+  .params{font-size:13px;color:var(--muted);line-height:1.7;margin-top:8px}
+  .params b{color:var(--txt);font-weight:600}
+  .buscaBox{position:relative}
+  #busca{border-color:var(--accent)}
+  .resultados{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:20;background:var(--card2);border:1px solid var(--accent);
+    border-radius:10px;max-height:320px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .res{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);
+    color:var(--txt);padding:10px 12px;cursor:pointer;font-size:14px}
+  .res small{color:var(--muted);white-space:nowrap;font-size:12.5px}
+  .res:hover,.res.ativo{background:#24364a}
+  .semres{padding:12px;color:var(--muted);font-size:13.5px}
+  mark{background:#f5a62355;color:inherit;border-radius:3px;padding:0 1px}
+  .hint.erro{color:#ffb0b0} .hint.ok{color:#9be7b8}
+  .cadSum{font-size:15px;font-weight:700;color:var(--txt)}
+  .sumInfo{font-weight:500;color:var(--muted);font-size:13.5px}
+  .sumInfo.on{color:#f3d28b}
+  .moeda{position:relative}
+  .moeda span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;font-size:14px}
+  .moeda input{padding-left:38px}
+  .valorServ{padding:10px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:14px;color:var(--muted)}
+  .valorServ b{color:var(--txt);font-size:15px}
+  .valorServ .tot{display:block;margin-top:4px;color:#9be7b8}
+  .valorServ .tot b{color:#9be7b8}
+  .simBox{overflow-x:auto;margin-top:8px}
+  table.sim{width:100%;border-collapse:collapse;font-size:13px}
+  table.sim th{text-align:right;color:var(--muted);font-weight:600;font-size:12px;padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.sim th:first-child{text-align:left}
+  table.sim td{padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.sim td.v{text-align:right}
+  table.sim td.neg{color:#ff9b9b}
+  .btnFinal{width:100%;margin:0 0 16px;padding:16px;font-size:17px;box-shadow:0 6px 18px rgba(47,140,255,.35)}
+  .dbTit{margin:18px 0 6px;font-size:14px}
+  .dbStatus{margin:0;padding:10px 12px;border-radius:10px;font-size:13.5px;background:var(--card2);border:1px solid var(--line);color:var(--muted)}
+  .dbStatus b{color:var(--txt)}
+  .dbStatus.ok{border-color:#2f8f5b;color:#9be7b8} .dbStatus.aviso{border-color:#8a6a1f;color:#f3d28b} .dbStatus.erro{border-color:#a33;color:#ffb0b0}
+  .cadListaBox{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 8px}
+  .botaoArquivo{display:inline-flex;align-items:center;cursor:pointer;margin:0;color:var(--txt);font-size:13.5px}
+  @media(max-width:520px){ .res{flex-direction:column;gap:2px} }
+  #orcamento{display:none}
+  @media print{
+    body{background:#fff;color:#000}
+    header,main{display:none!important}
+    #orcamento{display:block;padding:30px;font-family:Arial}
+    #orcamento td,#orcamento th{border-bottom:1px solid #ccc;padding:6px;color:#000}
+  }
+  @media(max-width:520px){
+    main{padding:12px;gap:14px} header{padding:10px 14px;gap:10px}
+    header p, header h1{display:none} header .logo{height:44px}
+    header .inicio{padding:9px 12px;font-size:13px}
+    .card{padding:14px} .grid{grid-template-columns:minmax(0,1fr)}
+    .precos{grid-template-columns:minmax(0,1fr)} .seg button{font-size:13px;padding:8px 4px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <img class="logo" src="img/logo-deltatech.webp" alt="Deltatechphb · Solução em Tecnologia">
+  <div>
+    <h1>Deltatechphb · Calculadora de Preços</h1>
+    <p>Escolha os serviços e veja na hora o preço à vista, no cartão e o mínimo.</p>
+  </div>
+  <button class="inicio" onclick="inicio()" title="Zerar tudo e começar outro orçamento">🏠 Início · novo orçamento</button>
+</header>
+
+<main>
+  <div class="col">
+    <section class="card">
+      <h2>Orçamento para</h2>
+      <div class="grid">
+        <div><label>Nome</label><input id="cliente" placeholder="Opcional"></div>
+        <div><label>Equipamento</label><input id="equipamento" placeholder="Ex.: Notebook Dell"></div>
+        <div><label>Modelo</label><input id="modelo" placeholder="Ex.: Inspiron 15 3520"></div>
+        <div><label>Serviço / defeito relatado</label><input id="servicoDesc" placeholder="Ex.: Lento, não liga, tela quebrada"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <details id="cadastro">
+        <summary class="cadSum">⚙️ Cadastrar / editar serviços</summary>
+        <div class="grid" style="margin-top:12px">
+          <div class="full"><label>Nome do serviço</label><input id="cadNome" maxlength="80" placeholder="Ex.: Troca de bateria de notebook"></div>
+          <div><label>Preço à vista (R$)</label><input id="cadPreco" type="number" min="0" step="1" placeholder="Ex.: 90"></div>
+          <div><label>Preço se o cliente chorar (opcional)</label><input id="cadChoro" type="number" min="0" step="1" placeholder="Deixe vazio se não tiver"></div>
+          <div><label>Horas estimadas de trabalho</label><input id="cadHoras" type="number" min="0" step="0.25" placeholder="Ex.: 1,5"></div>
+          <div class="chk" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="cadPeca"><label for="cadPeca">Pode levar peça</label></div>
+          <p class="full hint" id="cadDica" style="margin:0"></p>
+          <div class="full btns" style="margin-top:0">
+            <button class="main" id="cadSalvar" style="width:auto;flex:1">+ Cadastrar serviço</button>
+            <button class="sec hide" id="cadCancelar">Cancelar edição</button>
+          </div>
+          <p class="full hint" id="cadMsg" style="margin:0"></p>
+        </div>
+        <div style="margin-top:14px">
+          <input id="cadFiltro" type="search" autocomplete="off" placeholder="🔍 Filtrar a lista de serviços…">
+          <p class="hint" id="cadTotal"></p>
+          <div class="cadListaBox"><table><tbody id="cadLista"></tbody></table></div>
+        </div>
+        <h3 class="dbTit">🗄️ Banco de dados</h3>
+        <p id="dbStatus" class="dbStatus"></p>
+        <div class="btns" style="margin-top:6px">
+          <button class="main hide" id="dbConectar" style="width:auto">📁 Conectar pasta Banco de dados</button>
+          <button class="sec hide" id="dbDesconectar">Parar de gravar na pasta</button>
+        </div>
+        <div class="btns">
+          <button class="sec" id="cadBackup">⬇️ Baixar backup</button>
+          <label class="sec botaoArquivo">⬆️ Restaurar backup<input type="file" id="cadArquivo" accept=".json,application/json" hidden></label>
+          <button class="sec" id="cadPadrao">↺ Lista padrão</button>
+        </div>
+        <p class="hint">Os serviços ficam no arquivo <b>Banco de dados/servicos.json</b>, na pasta do programa.
+          No computador (Chrome ou Edge), clique em <b>📁 Conectar pasta</b> uma vez e escolha a pasta do programa: tudo o que mudar é gravado lá na hora.
+          Online (GitHub) e no celular, a calculadora lê esse arquivo automaticamente.
+          Uma cópia também fica neste navegador. O preço nunca pode ficar abaixo do mínimo para as horas informadas.</p>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>Serviço</h2>
+      <div class="grid">
+        <div class="full buscaBox">
+          <label for="busca">🔍 Buscar serviço</label>
+          <input id="busca" type="search" autocomplete="off" placeholder="Digite qualquer coisa: formata, tela, placa, 120…">
+          <div id="resultadosBusca" class="resultados hide"></div>
+        </div>
+        <div class="full"><label>Serviço escolhido</label><select id="servico"></select></div>
+        <div class="full hide" id="boxOutro">
+          <div class="grid">
+            <div><label>Descrição</label><input id="outroNome" placeholder="Ex.: Configuração de impressora"></div>
+            <div><label>Horas de trabalho</label><input type="number" id="outroHoras" value="1" step="0.25" min="0"></div>
+          </div>
+          <p class="hint" id="outroHint"></p>
+        </div>
+        <div><label>Custo da peça</label><div class="moeda"><span>R$</span><input type="number" id="peca" placeholder="0,00" min="0" step="0.01"></div></div>
+        <div><label>Preço de venda da peça</label><input id="pecaVenda" disabled></div>
+        <div class="full chk hide" id="boxChoro"><input type="checkbox" id="choro"><label for="choro" id="choroLbl">Cliente chorou</label></div>
+        <div class="full valorServ" id="valorServ"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <details id="visitaBox">
+        <summary class="cadSum">🚗 Visita técnica <span class="sumInfo" id="visitaInfo">· Sem visita</span></summary>
+        <div class="seg" id="visitaSeg" style="margin-top:12px">
+          <button class="on" data-v="0">Sem visita</button>
+          <button data-v="50">Dia · R$ 50</button>
+          <button data-v="80">Noite · R$ 80</button>
+        </div>
+        <p class="hint">Valor fixo: cobre o deslocamento (gasolina e tudo mais) e a avaliação ou um serviço rápido no local, sem cobrar horas.
+          Pode ser cobrada sozinha (é só escolher Dia ou Noite) ou junto com um serviço da lista. Não entra desconto.</p>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>Desconto extra</h2>
+      <div class="seg" id="descSeg">
+        <button class="on" data-v="0">Sem desconto</button>
+        <button data-v="5">5%</button>
+        <button data-v="10">10%</button>
+        <button data-v="parceiro">🤝 Parceiro 30%</button>
+      </div>
+      <p class="hint" id="descHint">Adicione um serviço para ver quanto de desconto dá para dar.</p>
+    </section>
+
+    <button class="main btnFinal" id="btnAdd">+ Adicionar ao orçamento</button>
+
+    <section class="card">
+      <details>
+        <summary>Ver parâmetros fixos da loja</summary>
+        <div class="params" id="params"></div>
+      </details>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <h2>Orçamento</h2>
+      <table><tbody id="itens"></tbody></table>
+      <div class="vazio" id="vazio">Nenhum serviço adicionado ainda.</div>
+    </section>
+
+    <section class="card" id="resultado">
+      <div class="precos">
+        <div class="preco ct">
+          <div class="l">Cartão de crédito</div>
+          <div class="val" id="vCartao">R$ 0,00</div>
+          <div class="p" id="vParc">—</div>
+        </div>
+        <div class="preco av">
+          <div class="l">À vista · Pix, dinheiro, débito</div>
+          <div class="val" id="vAvista">R$ 0,00</div>
+          <div class="p" id="vAvistaP">—</div>
+        </div>
+      </div>
+      <div class="minimo" id="minimo">—</div>
+      <details>
+        <summary>Quanto você recebe em cada forma de pagamento</summary>
+        <table class="liq" style="margin-top:8px"><tbody id="liquido"></tbody></table>
+        <p class="hint">Cálculo igual ao do app PagBank (taxa + antecipação de 1,65% ao mês por parcela). O preço no cartão usa as taxas mais caras, então em qualquer bandeira você recebe pelo menos o valor à vista.</p>
+      </details>
+      <div class="btns">
+        <button class="sec" onclick="copiar()">📋 Copiar para WhatsApp</button>
+        <button class="sec" onclick="imprimir()">🖨️ Imprimir</button>
+        <button class="sec" onclick="inicio()">🗑️ Novo orçamento</button>
+      </div>
+      <p class="hint" id="msg"></p>
+    </section>
+
+    <section class="card" id="simulador">
+      <details id="simBoxDet">
+      <summary class="cadSum">💳 Simulador de parcelas</summary>
+      <div class="grid" style="margin-top:12px">
+        <div class="full seg" id="simModo">
+          <button class="on" data-v="receber">Quero receber</button>
+          <button data-v="cobrar">Vou cobrar</button>
+        </div>
+        <div><label id="simLbl">Valor que quero receber</label><div class="moeda"><span>R$</span><input type="number" id="simValor" min="0" step="0.01" placeholder="0,00"></div></div>
+        <div><label>Bandeira</label>
+          <div class="seg" id="simBand">
+            <button class="on" data-v="visaMaster">Visa/Master</button>
+            <button data-v="outras">Elo e outras</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint" id="simHint"></p>
+      <div class="simBox"><table class="sim"><thead><tr><th>Forma</th><th>Cliente paga</th><th>Cada parcela</th><th>Você recebe</th><th>Taxas</th></tr></thead><tbody id="simTabela"></tbody></table></div>
+      <p class="hint">Mesmas taxas do app PagBank (Plano Essencial, maquininha, recebimento na hora). Parcelamento até 6x.</p>
+      </details>
+    </section>
+  </div>
+</main>
+
+<div id="orcamento"></div>
+
+<script>
+/* =========================================================
+   PARÂMETROS FIXOS DA LOJA (definidos em 13/12/2026)
+   Para mudar algum valor no futuro, edite só este bloco.
+   ========================================================= */
+const LOJA = {
+  custosMensais: {           // R$ por mês
+    "Aluguel": 700, "Energia + água": 200, "Internet + telefone": 110, "DAS MEI": 87.05,
+    "Insumos": 50, "Marketing (Instagram)": 100, "Ajudante": 250,
+    "Café, combustível, gelágua": 107,
+  },
+  metaLucroMensal: 1000,     // quanto quer que sobre por mês
+  horasAbertasMes: 195,      // seg-sex 8h + sáb 5h ≈ 45h/semana
+  percentCobrado: 0.60,      // 60% do tempo vira serviço cobrado
+  horaAvista: 50,            // valor da hora à vista para serviços fora da lista
+  descontoParceiro: 0.30,    // botão "Parceiro 30%": desconto na mão de obra sobre o preço de cliente
+  arredondarCartao: 5,      // preço no cartão arredondado para cima de R$ 5 em R$ 5
+  parcelaMinimo6x: 150,      // a partir deste valor (no cartão): até 6x; abaixo: até 2x
+  // PagBank Essencial · maquininha · recebimento na hora
+  // O preço no cartão é calculado pelas bandeiras mais caras (garantia: nunca recebe menos que à vista).
+  taxas: {
+    visaMaster: { nome: "Visa/Master", pix: 0.0050, debito: 0.0099, credito1x: 0.0299, parc2a6: 0.0229, parc7a12: 0.0269 },
+    outras:     { nome: "Elo e outras", pix: 0.0050, debito: 0.0170, credito1x: 0.0399, parc2a6: 0.0350, parc7a12: 0.0399 },
+    antecipacaoMes: 0.0165,  // cada parcela é antecipada com desconto composto de 1,65% ao mês
+  },
+};
+
+// Lista PADRÃO de serviços (usada na primeira vez e no botão "Lista padrão").
+// Depois disso, a lista fica salva no navegador e é editada pela tela "Cadastrar / editar serviços".
+// [nome, preço cliente, preço "chorou" (ou null), preço parceiro antigo (não usado), horas estimadas, leva peça?]
+const SERVICOS_PADRAO = [
+  ["Formatação completa sem backup",             120,  80,  50, 2,   false],
+  ["Formatação completa + backup (até 200 GB)",  140, 120,  80, 3,   false],
+  ["Conserto de placa · simples",                180, null, 150, 2,  false],
+  ["Conserto de placa · médio",                  260, null, 200, 3,  false],
+  ["Conserto de placa · complexo",               350, null, 250, 4,  false],
+  ["Limpeza de notebook + pasta térmica",         80, null,  45, 1.5, false],
+  ["Limpeza de PC gamer",                        120, null,  80, 1.5, false],
+  ["Troca de SSD + formatação",                  100, null,  80, 2,   true],
+  ["Troca de tela (mão de obra)",                120, null, 100, 1.5, true],
+  ["Troca de teclado normal (mão de obra)",      100, null,  80, 1.5, true],
+  ["Troca de teclado rebitado (mão de obra)",    120, null, 120, 2.5, true],
+  ["Conserto de dobradiça · 1 lado",              80, null,  80, 1.5, false],
+  ["Conserto de dobradiça · 2 lados",            160, null, 160, 3,   false],
+  ["Recuperação de dados · simples",             100, null, 100, 2,   false],
+  ["Recuperação de dados · médio",               175, null, 175, 3,   false],
+  ["Recuperação de dados · complexo",            250, null, 250, 4,   false],
+];
+
+// Acréscimo sobre peças por faixa de custo.
+// Piso: uma peça mais cara nunca sai mais barata que o topo da faixa anterior.
+function vendaPeca(c){
+  if (!c || c <= 0) return 0;
+  if (c <= 100) return Math.round(Math.max(c * 1.5, c + 15));
+  if (c <= 300) return Math.round(Math.max(c * 1.35, 100 * 1.5));
+  return Math.round(Math.max(c * 1.25, 300 * 1.35));
+}
+
+/* ========================================================= */
+const $ = id => document.getElementById(id);
+const brl = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const custoFixo = Object.values(LOJA.custosMensais).reduce((a,b)=>a+b,0);
+const horasCobradas = LOJA.horasAbertasMes * LOJA.percentCobrado;
+const horaMinima = (custoFixo + LOJA.metaLucroMensal) / horasCobradas;
+const OUTRO = "outro";
+
+// Preço de parceiro agora é feito pelo botão "Parceiro 30%" no desconto extra;
+// a tabela fixa de parceiro (coluna 4 de SERVICOS) não é mais usada.
+let tipo = "cliente", visita = 0, desconto = 0, itens = [];
+
+/* =========================================================
+   BANCO DE DADOS
+   - Arquivo principal: pasta "Banco de dados/servicos.json" (na raiz do programa)
+   - Leitura: sempre tenta ler o arquivo (funciona online / GitHub Pages)
+   - Gravação no arquivo: Chrome/Edge no computador, depois de "Conectar pasta"
+   - Cópia de segurança no navegador (localStorage), usada se o arquivo não estiver disponível
+   - Vale sempre a versão mais nova (campo "atualizadoEm")
+   ========================================================= */
+const PASTA_DB = "Banco de dados", ARQ_DB = "servicos.json";
+const CHAVE_DB = "deltatech_servicos_v1";
+let LISTA = [];          // [{id, nome, preco, choro, horas, peca}]
+let ATUALIZADO = null;   // data/hora (ISO) da última alteração da lista
+let pasta = null;        // pasta "Banco de dados" conectada (Chrome/Edge)
+let pastaPendente = null;// pasta lembrada, mas que precisa de nova autorização
+let ultimaGravacao = null, erroPasta = null, origemDados = "padrão";
+const suportaPasta = typeof window.showDirectoryPicker === "function";
+
+const padraoParaLista = () => SERVICOS_PADRAO.map((s, i) => ({ id: "p" + (i + 1), nome: s[0], preco: s[1], choro: s[2], horas: s[4], peca: s[5] }));
+const pacoteAtual = () => ({ app: "Deltatechphb", versao: 1, atualizadoEm: ATUALIZADO, servicos: LISTA });
+const maisNovo = (a, b) => new Date(a || 0).getTime() > new Date(b || 0).getTime();
+const mesmaLista = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// Lê e valida um pacote (arquivo servicos.json, backup ou cópia do navegador)
+function lerPacote(dados){
+  const d = typeof dados === "string" ? JSON.parse(dados) : dados;
+  const lista = Array.isArray(d) ? d : d && d.servicos;
+  if (!Array.isArray(lista) || !lista.length || !lista.every(validoBasico)) throw new Error("dados inválidos");
+  return {
+    atualizadoEm: (!Array.isArray(d) && (d.atualizadoEm || d.data)) || null,
+    servicos: lista.map(s => ({ id: s.id, nome: s.nome.trim(), preco: +s.preco, choro: s.choro == null ? null : +s.choro, horas: +s.horas, peca: !!s.peca })),
+  };
+}
+function gravarCache(){ try { localStorage.setItem(CHAVE_DB, JSON.stringify(pacoteAtual())); return true; } catch (e) { return false; } }
+function aplicarPacote(p, origem){
+  LISTA = p.servicos; ATUALIZADO = p.atualizadoEm; origemDados = origem;
+  gravarCache();
+  if ($("cadLista")){ preencherSelect(); listarCadastro(); atualizarForm(); }
+  statusBanco();
+}
+
+// 1) Começa rápido com a cópia do navegador (ou a lista padrão)
+function carregarServicos(){
+  try { const p = lerPacote(localStorage.getItem(CHAVE_DB)); LISTA = p.servicos; ATUALIZADO = p.atualizadoEm; origemDados = "navegador"; return; }
+  catch (e) {}
+  LISTA = padraoParaLista(); ATUALIZADO = null; origemDados = "padrão";
+}
+
+// 2) Depois procura o arquivo da pasta "Banco de dados" e usa o mais novo
+async function sincronizarInicio(){
+  try {   // leitura pelo endereço (computador com servidor, GitHub Pages, celular)
+    const r = await fetch(encodeURI(`${PASTA_DB}/${ARQ_DB}`), { cache: "no-store" });
+    if (r.ok){
+      const p = lerPacote(await r.text());
+      if (origemDados === "padrão" || maisNovo(p.atualizadoEm, ATUALIZADO)) aplicarPacote(p, "arquivo");
+      else if (origemDados === "navegador" && mesmaLista(p.servicos, LISTA)) origemDados = "arquivo";
+    }
+  } catch (e) { /* aberto direto do computador (file://): o navegador não deixa ler, segue com a cópia */ }
+
+  if (suportaPasta){   // pasta conectada antes (Chrome/Edge)
+    try {
+      const h = await idbGet("pasta");
+      if (h){
+        const perm = await h.queryPermission({ mode: "readwrite" });
+        if (perm === "granted"){ pasta = h; await reconciliarPasta(false); }
+        else pastaPendente = h;
+      }
+    } catch (e) {}
+  }
+  statusBanco();
+}
+
+// Grava a lista (sempre no navegador; e no arquivo, se a pasta estiver conectada)
+function salvarServicos(){
+  ATUALIZADO = new Date().toISOString();
+  const ok = gravarCache();
+  if (pasta) gravarNaPasta();
+  else if (!ok) alert("Não foi possível salvar. Conecte a pasta Banco de dados ou faça um backup pelo botão ⬇️.");
+  statusBanco();
+  return ok || !!pasta;
+}
+
+async function lerDaPasta(){
+  try { const fh = await pasta.getFileHandle(ARQ_DB); return lerPacote(await (await fh.getFile()).text()); }
+  catch (e) { if (e.name === "NotFoundError") return null; throw e; }
+}
+let filaGravacao = Promise.resolve();
+function gravarNaPasta(){
+  const dados = JSON.stringify(pacoteAtual(), null, 2);
+  filaGravacao = filaGravacao.then(async () => {
+    try {
+      const fh = await pasta.getFileHandle(ARQ_DB, { create: true });
+      const w = await fh.createWritable(); await w.write(dados); await w.close();
+      ultimaGravacao = new Date(); erroPasta = null; origemDados = "arquivo";
+    } catch (e) {
+      erroPasta = e.name === "NotAllowedError" ? "sem permissão" : (e.message || e.name);
+      if (e.name === "NotAllowedError"){ pastaPendente = pasta; pasta = null; }
+    }
+    statusBanco();
+  });
+  return filaGravacao;
+}
+// Compara a pasta com o que está na tela e fica com o mais novo
+async function reconciliarPasta(perguntar){
+  let p;
+  try { p = await lerDaPasta(); }
+  catch (e) { erroPasta = "servicos.json da pasta está inválido"; statusBanco(); return; }
+  if (!p){ if (!ATUALIZADO) ATUALIZADO = new Date().toISOString(); await gravarNaPasta(); return; }
+  if (mesmaLista(p.servicos, LISTA)){ ATUALIZADO = p.atualizadoEm || ATUALIZADO; origemDados = "arquivo"; gravarCache(); statusBanco(); return; }
+  let usarPasta = maisNovo(p.atualizadoEm, ATUALIZADO) || origemDados === "padrão";
+  if (perguntar) usarPasta = confirm(
+    `A pasta "${PASTA_DB}" tem ${p.servicos.length} serviços (salvos em ${fmtData(p.atualizadoEm)}).\n` +
+    `Este navegador tem ${LISTA.length} serviços (salvos em ${fmtData(ATUALIZADO)}).\n\n` +
+    `OK = usar os serviços da PASTA\nCancelar = gravar na pasta os serviços deste NAVEGADOR`);
+  if (usarPasta) aplicarPacote(p, "arquivo");
+  else { if (!ATUALIZADO) ATUALIZADO = new Date().toISOString(); await gravarNaPasta(); }
+}
+const fmtData = iso => iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "data desconhecida";
+
+// Botão "Conectar pasta Banco de dados"
+async function conectarPasta(){
+  try {
+    if (pastaPendente){   // já escolhida antes: só pede a permissão de novo
+      if (await pastaPendente.requestPermission({ mode: "readwrite" }) === "granted"){
+        pasta = pastaPendente; pastaPendente = null; erroPasta = null;
+        await reconciliarPasta(true); msgBanco(`✅ Pasta "${PASTA_DB}" autorizada.`); return;
+      }
+    }
+    const h = await window.showDirectoryPicker({ id: "deltatech-banco", mode: "readwrite" });
+    let alvo;
+    if (normal(h.name) === normal(PASTA_DB)) alvo = h;
+    else {
+      try { alvo = await h.getDirectoryHandle(PASTA_DB); }
+      catch (e) {
+        if (!confirm(`A pasta "${h.name}" não tem a pasta "${PASTA_DB}".\nCriar "${PASTA_DB}" dentro dela?`)) return;
+        alvo = await h.getDirectoryHandle(PASTA_DB, { create: true });
+      }
+    }
+    pasta = alvo; pastaPendente = null; erroPasta = null;
+    await idbSet("pasta", alvo);
+    await reconciliarPasta(true);
+    msgBanco(`✅ Pasta "${PASTA_DB}" conectada. Tudo o que mudar será gravado em ${ARQ_DB}.`);
+  } catch (e) {
+    if (e.name !== "AbortError") msgBanco("⚠️ Não foi possível conectar a pasta: " + (e.message || e.name), true);
+  }
+}
+async function desconectarPasta(){
+  if (!confirm(`Parar de gravar na pasta "${PASTA_DB}"? Os serviços continuam salvos neste navegador.`)) return;
+  pasta = null; pastaPendente = null; await idbSet("pasta", null); statusBanco();
+}
+function msgBanco(t, erro){ const m = $("cadMsg"); if (m){ m.className = "hint " + (erro ? "erro" : "ok"); m.textContent = t; } }
+
+function statusBanco(){
+  const el = $("dbStatus"); if (!el) return;
+  const hora = d => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  let html, cls = "dbStatus";
+  if (pasta){
+    html = erroPasta ? `⚠️ Problema na pasta <b>${PASTA_DB}</b>: ${esc(erroPasta)}. Os serviços continuam salvos neste navegador.` :
+      `📁 Salvando na pasta <b>${PASTA_DB}/${ARQ_DB}</b>${ultimaGravacao ? " · gravado às " + hora(ultimaGravacao) : ""}`;
+    cls += erroPasta ? " erro" : " ok";
+  } else if (pastaPendente){
+    html = `🔒 A pasta <b>${PASTA_DB}</b> precisa de autorização de novo. Clique em <b>🔓 Reautorizar pasta</b>.`; cls += " aviso";
+  } else if (suportaPasta){
+    html = `💾 Salvando só neste navegador${origemDados === "arquivo" ? ` (carregado de <b>${PASTA_DB}/${ARQ_DB}</b>)` : ""}. ` +
+      `Clique em <b>📁 Conectar pasta</b> para gravar na pasta <b>${PASTA_DB}</b>.`; cls += " aviso";
+  } else {
+    html = `💾 Salvando neste navegador${origemDados === "arquivo" ? ` · lista carregada de <b>${PASTA_DB}/${ARQ_DB}</b>` : ""}. ` +
+      `Este navegador não grava em pasta (use Chrome ou Edge no computador). Use <b>⬇️ Baixar backup</b> para guardar.`;
+  }
+  el.className = cls; el.innerHTML = html;
+  const b = $("dbConectar"), d = $("dbDesconectar");
+  if (b){ b.classList.toggle("hide", !suportaPasta || !!pasta); b.textContent = pastaPendente ? "🔓 Reautorizar pasta" : "📁 Conectar pasta Banco de dados"; }
+  if (d) d.classList.toggle("hide", !pasta);
+}
+
+// Guarda a pasta escolhida para lembrar nas próximas vezes (IndexedDB)
+function idbAbrir(){ return new Promise((ok, erro) => { const r = indexedDB.open("deltatech", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); }); }
+async function idbGet(k){ const db = await idbAbrir(); return new Promise(ok => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(undefined); }); }
+async function idbSet(k, v){ const db = await idbAbrir(); return new Promise((ok, erro) => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k); tx.oncomplete = () => ok(); tx.onerror = () => erro(tx.error); }); }
+
+function validoBasico(s){
+  return s && typeof s.id === "string" && typeof s.nome === "string" && s.nome.trim()
+    && isFinite(s.preco) && s.preco > 0 && isFinite(s.horas) && s.horas > 0
+    && (s.choro == null || (isFinite(s.choro) && s.choro > 0));
+}
+const servicoPorId = id => LISTA.find(s => s.id === id);
+// Preço mínimo de um serviço para X horas (custos + meta + pior taxa à vista)
+const minimoServico = h => Math.ceil(h * horaMinima / (1 - LOJA.taxas.outras.debito) * 100) / 100;
+
+function preencherSelect(){
+  const sel = $("servico"), atual = sel.value;
+  sel.innerHTML = "";
+  [...LISTA].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+    .forEach(s => sel.add(new Option(`${s.nome} — ${brl(s.preco)}`, s.id)));
+  sel.add(new Option("Outro serviço (cobrar por hora)", OUTRO));
+  if ([...sel.options].some(o => o.value === atual)) sel.value = atual;
+}
+
+function init(){
+  carregarServicos();
+  preencherSelect();
+  const sel = $("servico");
+
+  $("params").innerHTML =
+    `Custos fixos: <b>${brl(custoFixo)}</b>/mês · Meta de lucro: <b>${brl(LOJA.metaLucroMensal)}</b>/mês<br>` +
+    `Horas cobradas: <b>${horasCobradas.toFixed(0)} h</b>/mês (${LOJA.percentCobrado*100}% de ${LOJA.horasAbertasMes} h)<br>` +
+    `Hora mínima: <b>${brl(horaMinima)}</b> · Hora à vista (outros serviços): <b>${brl(LOJA.horaAvista)}</b><br>` +
+    `Cartão: preço que garante receber pelo menos o valor à vista · até 6x sem juros a partir de ${brl(LOJA.parcelaMinimo6x)}, senão até 2x<br>` +
+    `Peças: até R$ 100 +50% (mín. R$ 15) · R$ 100–300 +35% · acima de R$ 300 +25%<br>` +
+    `Taxas PagBank (Visa/Master · Elo e outras): Pix 0,50% · débito 0,99% / 1,70% · crédito 1x 2,99% / 3,99% · ` +
+    `2x–6x 2,29% / 3,50% + antecipação de 1,65% ao mês por parcela`;
+
+  segmento("visitaSeg", v => { visita = +v; render(); });
+  segmento("descSeg", v => { desconto = v === "parceiro" ? "parceiro" : +v; render(); });
+  sel.addEventListener("change", atualizarForm);
+  ["peca","outroHoras"].forEach(id => $(id).addEventListener("input", atualizarForm));
+  $("choro").addEventListener("change", atualizarForm);
+  $("btnAdd").addEventListener("click", adicionar);
+  iniciarBusca();
+  iniciarCadastro();
+  iniciarSimulador();
+  atualizarForm(); render();
+  statusBanco();
+  sincronizarInicio();
+}
+
+function segmento(id, cb){
+  $(id).querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    $(id).querySelectorAll("button").forEach(x => x.classList.remove("on"));
+    b.classList.add("on"); cb(b.dataset.v);
+  }));
+}
+
+function atualizarForm(){
+  const v = $("servico").value, outro = v === OUTRO;
+  $("boxOutro").classList.toggle("hide", !outro);
+  const s = outro ? null : servicoPorId(v);
+  const temChoro = s && s.choro != null;
+  $("boxChoro").classList.toggle("hide", !temChoro);
+  if (temChoro) $("choroLbl").textContent = `Cliente chorou (cobrar ${brl(s.choro)} em vez de ${brl(s.preco)})`;
+  else $("choro").checked = false;
+  const c = lerPeca();
+  $("pecaVenda").value = c === null ? "inválido" : c > 0 ? brl(vendaPeca(c)) : "—";
+  if (outro){
+    const h = parseFloat($("outroHoras").value) || 0;
+    $("outroHint").textContent = `${String(h).replace(".", ",")} h × ${brl(LOJA.horaAvista)} = ${brl(h * LOJA.horaAvista)} à vista`;
+  }
+  // Valor em reais do serviço escolhido (+ peça), à vista e no cartão
+  const h = outro ? (parseFloat($("outroHoras").value) || 0) : s && s.horas;
+  const box = $("valorServ");
+  if (!h || h <= 0 || (!outro && !s)){ box.classList.add("hide"); return; }
+  const it = outro ? { idx: OUTRO, nome: "x", horas: h, custoPeca: c || 0, choro: false }
+                   : { idx: s.id, svc: { ...s }, horas: h, custoPeca: c || 0, choro: $("choro").checked && s.choro != null };
+  const r = calcular([it], "cliente", 0, 0), serv = precoServico(it);
+  box.innerHTML = `💰 Valor do serviço: <b>${brl(serv)}</b> à vista`
+    + (c > 0 ? ` + peça <b>${brl(vendaPeca(c))}</b>` + `<span class="tot">Total: <b>${brl(r.avista)}</b> à vista · ${brl(r.cartao)} no cartão</span>`
+             : ` · ${brl(r.cartao)} no cartão`);
+  box.classList.remove("hide");
+}
+
+// Custo da peça digitado: vazio = 0; negativo ou inválido = null
+function lerPeca(){
+  if ($("peca").validity && $("peca").validity.badInput) return null;   // texto que não é número
+  const raw = String($("peca").value).trim().replace(",", ".");
+  if (raw === "") return 0;
+  const c = parseFloat(raw);
+  return isFinite(c) && c >= 0 ? Math.round(c * 100) / 100 : null;
+}
+
+function adicionar(){
+  const v = $("servico").value, custoPeca = lerPeca();
+  if (custoPeca === null){ $("msg").textContent = "⚠️ Custo da peça inválido (não pode ser negativo)."; return; }
+  let item;
+  if (v === OUTRO){
+    const h = parseFloat($("outroHoras").value) || 0;
+    if (h <= 0){ $("msg").textContent = "Informe as horas do serviço."; return; }
+    item = { idx: OUTRO, nome: $("outroNome").value.trim() || "Serviço técnico", horas: h, custoPeca, choro: false };
+  } else {
+    const s = servicoPorId(v);
+    if (!s){ $("msg").textContent = "Escolha um serviço."; return; }
+    item = { idx: s.id, svc: { ...s }, horas: s.horas, custoPeca, choro: $("choro").checked && s.choro != null };
+  }
+  itens.push(item);
+  $("peca").value = ""; $("choro").checked = false; $("outroNome").value = ""; $("msg").textContent = "";
+  atualizarForm(); render();
+}
+
+// preço à vista da mão de obra de um item, conforme tipo (cliente/parceiro)
+// (cada item guarda uma cópia do serviço: editar/apagar da lista não muda um orçamento já montado)
+function precoServico(it, tp = tipo){
+  if (it.idx === OUTRO) return it.horas * LOJA.horaAvista;
+  const s = it.svc;
+  return it.choro && s.choro != null ? s.choro : s.preco;
+}
+function nomeItem(it){
+  if (it.idx === OUTRO) return `${it.nome} (${String(it.horas).replace(".", ",")} h)`;
+  return it.svc.nome + (it.choro ? " · preço especial" : "");
+}
+
+/* ---------- Busca de serviços (mostra resultados enquanto digita) ---------- */
+const normal = t => String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+function buscar(q){
+  const termos = normal(q).split(/\s+/).filter(Boolean);
+  if (!termos.length) return [];
+  const todos = [...LISTA, { id: OUTRO, nome: "Outro serviço (cobrar por hora)", preco: null, horas: null }];
+  return todos.filter(s => {
+    const texto = normal(`${s.nome} ${s.preco ?? ""} ${s.choro ?? ""} ${s.horas ? s.horas + "h" : ""} ${s.peca ? "peca" : ""}`);
+    return termos.every(t => texto.includes(t));
+  }).sort((a, b) => normal(a.nome).indexOf(termos[0]) - normal(b.nome).indexOf(termos[0]) || a.nome.localeCompare(b.nome, "pt-BR"));
+}
+function marcar(nome, q){   // destaca o que foi digitado
+  let h = esc(nome);
+  normal(q).split(/\s+/).filter(Boolean).forEach(t => {
+    const i = normal(nome).indexOf(t);
+    if (i >= 0) h = h.replace(esc(nome.slice(i, i + t.length)), m => `<mark>${m}</mark>`);
+  });
+  return h;
+}
+let resultadosAtuais = [], realce = 0;
+function mostrarResultados(){
+  const q = $("busca").value, box = $("resultadosBusca");
+  // campo vazio: mostra todos os serviços (em ordem alfabética) + "Outro serviço"
+  resultadosAtuais = q.trim() ? buscar(q)
+    : [...[...LISTA].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")), { id: OUTRO, nome: "Outro serviço (cobrar por hora)", preco: null, horas: null }];
+  realce = Math.min(realce, Math.max(0, resultadosAtuais.length - 1));
+  box.innerHTML = resultadosAtuais.length
+    ? resultadosAtuais.map((s, i) => `<button type="button" class="res${i === realce ? " ativo" : ""}" data-id="${esc(s.id)}">
+        <span>${marcar(s.nome, q)}</span>
+        <small>${s.preco != null ? brl(s.preco) + " · " + String(s.horas).replace(".", ",") + " h" + (s.choro != null ? " · chorou " + brl(s.choro) : "") : "R$ " + LOJA.horaAvista + " por hora"}</small>
+      </button>`).join("")
+    : `<div class="semres">Nada encontrado para "<b>${esc(q)}</b>". Use "Outro serviço" ou cadastre em ⚙️ Cadastrar / editar serviços.</div>`;
+  box.classList.remove("hide");
+}
+function escolherDaBusca(id){
+  $("servico").value = id;
+  $("busca").value = ""; $("resultadosBusca").classList.add("hide");
+  atualizarForm();
+  (id === OUTRO ? $("outroNome") : $("peca")).focus();
+}
+function iniciarBusca(){
+  const b = $("busca");
+  b.addEventListener("input", () => { realce = 0; mostrarResultados(); });
+  b.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown"){ realce = Math.min(realce + 1, resultadosAtuais.length - 1); mostrarResultados(); e.preventDefault(); }
+    else if (e.key === "ArrowUp"){ realce = Math.max(realce - 1, 0); mostrarResultados(); e.preventDefault(); }
+    else if (e.key === "Enter" && resultadosAtuais[realce]){ escolherDaBusca(resultadosAtuais[realce].id); e.preventDefault(); }
+    else if (e.key === "Escape"){ b.value = ""; $("resultadosBusca").classList.add("hide"); }
+  });
+  $("resultadosBusca").addEventListener("mousedown", e => {
+    const btn = e.target.closest(".res"); if (btn){ e.preventDefault(); escolherDaBusca(btn.dataset.id); }
+  });
+  b.addEventListener("blur", () => setTimeout(() => $("resultadosBusca").classList.add("hide"), 150));
+  b.addEventListener("focus", mostrarResultados);
+  b.addEventListener("click", () => { if ($("resultadosBusca").classList.contains("hide")) mostrarResultados(); });
+}
+
+/* ---------- Cadastro de serviços ---------- */
+let editandoId = null;
+const lerNum = id => { const v = String($(id).value).trim().replace(",", "."); return v === "" ? null : parseFloat(v); };
+function iniciarCadastro(){
+  ["cadHoras", "cadPreco", "cadChoro"].forEach(id => $(id).addEventListener("input", dicaCadastro));
+  $("cadSalvar").addEventListener("click", salvarCadastro);
+  $("cadCancelar").addEventListener("click", limparCadastro);
+  $("cadFiltro").addEventListener("input", listarCadastro);
+  $("cadBackup").addEventListener("click", baixarBackup);
+  $("cadArquivo").addEventListener("change", restaurarBackup);
+  $("dbConectar").addEventListener("click", conectarPasta);
+  $("dbDesconectar").addEventListener("click", desconectarPasta);
+  $("cadPadrao").addEventListener("click", () => {
+    if (!confirm("Voltar para a lista padrão de serviços? Os serviços que você cadastrou ou editou serão apagados.\n\nDica: faça um backup antes.")) return;
+    LISTA = padraoParaLista(); salvarServicos(); depoisDeMudarLista("✅ Lista padrão restaurada.");
+  });
+  listarCadastro(); dicaCadastro();
+}
+function dicaCadastro(){
+  const h = lerNum("cadHoras"), p = lerNum("cadPreco"), c = lerNum("cadChoro"), d = $("cadDica");
+  if (!h || h <= 0){ d.className = "hint"; d.textContent = "Informe as horas para ver o preço mínimo."; return; }
+  const min = minimoServico(h);
+  let txt = `Mínimo para ${String(h).replace(".", ",")} h: <b>${brl(min)}</b> à vista.`, cls = "hint";
+  if (p != null && p < min){ txt += ` ⚠️ O preço está abaixo do mínimo.`; cls = "hint erro"; }
+  if (c != null && c < min){ txt += ` ⚠️ O preço "chorou" está abaixo do mínimo.`; cls = "hint erro"; }
+  d.className = cls; d.innerHTML = txt;
+}
+function salvarCadastro(){
+  const nome = $("cadNome").value.trim().replace(/\s+/g, " ");
+  const preco = lerNum("cadPreco"), choro = lerNum("cadChoro"), horas = lerNum("cadHoras");
+  const erro = m => { $("cadMsg").className = "hint erro"; $("cadMsg").textContent = "⚠️ " + m; };
+  if (!nome) return erro("Digite o nome do serviço.");
+  if (LISTA.some(s => s.id !== editandoId && normal(s.nome) === normal(nome))) return erro("Já existe um serviço com esse nome.");
+  if (horas == null || !isFinite(horas) || horas <= 0 || horas > 100) return erro("Horas estimadas inválidas (ex.: 1,5).");
+  if (preco == null || !isFinite(preco) || preco <= 0) return erro("Digite o preço à vista.");
+  const min = minimoServico(horas);
+  if (preco < min) return erro(`Preço abaixo do mínimo (${brl(min)} para ${String(horas).replace(".", ",")} h). Aumente o preço ou diminua as horas.`);
+  if (choro != null){
+    if (!isFinite(choro) || choro <= 0) return erro("Preço \"chorou\" inválido.");
+    if (choro >= preco) return erro("O preço \"chorou\" precisa ser menor que o preço normal.");
+    if (choro < min) return erro(`Preço "chorou" abaixo do mínimo (${brl(min)}).`);
+  }
+  const s = { id: editandoId || "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+              nome, preco: Math.round(preco * 100) / 100, choro: choro == null ? null : Math.round(choro * 100) / 100,
+              horas, peca: $("cadPeca").checked };
+  const i = LISTA.findIndex(x => x.id === editandoId);
+  if (i >= 0) LISTA[i] = s; else LISTA.push(s);
+  if (!salvarServicos()) return;
+  const msg = editandoId ? `✅ "${nome}" atualizado.` : `✅ "${nome}" cadastrado.`;
+  limparCadastro(); depoisDeMudarLista(msg);
+}
+function editarServico(id){
+  const s = servicoPorId(id); if (!s) return;
+  editandoId = id;
+  $("cadNome").value = s.nome; $("cadPreco").value = s.preco; $("cadChoro").value = s.choro ?? "";
+  $("cadHoras").value = s.horas; $("cadPeca").checked = !!s.peca;
+  $("cadSalvar").textContent = "💾 Salvar alterações"; $("cadCancelar").classList.remove("hide");
+  $("cadMsg").textContent = ""; dicaCadastro();
+  $("cadNome").scrollIntoView({ behavior: "smooth", block: "center" }); $("cadNome").focus({ preventScroll: true });
+}
+function apagarServico(id){
+  const s = servicoPorId(id); if (!s) return;
+  if (!confirm(`Apagar o serviço "${s.nome}"?`)) return;
+  LISTA = LISTA.filter(x => x.id !== id); salvarServicos();
+  if (editandoId === id) limparCadastro();
+  depoisDeMudarLista(`🗑️ "${s.nome}" apagado.`);
+}
+function limparCadastro(){
+  editandoId = null;
+  ["cadNome", "cadPreco", "cadChoro", "cadHoras"].forEach(id => $(id).value = "");
+  $("cadPeca").checked = false;
+  $("cadSalvar").textContent = "+ Cadastrar serviço"; $("cadCancelar").classList.add("hide");
+  dicaCadastro();
+}
+function depoisDeMudarLista(msg){
+  preencherSelect(); listarCadastro(); atualizarForm();
+  $("cadMsg").className = "hint ok"; $("cadMsg").textContent = msg;
+}
+function listarCadastro(){
+  const q = $("cadFiltro").value;
+  const lista = (q.trim() ? buscar(q).filter(s => s.id !== OUTRO) : [...LISTA].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")));
+  $("cadTotal").textContent = `${LISTA.length} serviço${LISTA.length === 1 ? "" : "s"} cadastrado${LISTA.length === 1 ? "" : "s"}`;
+  $("cadLista").innerHTML = lista.length ? lista.map(s => `<tr>
+      <td>${q.trim() ? marcar(s.nome, q) : esc(s.nome)}<span class="s">${String(s.horas).replace(".", ",")} h${s.choro != null ? " · chorou " + brl(s.choro) : ""}${s.peca ? " · leva peça" : ""}</span></td>
+      <td class="v">${brl(s.preco)}</td>
+      <td class="v" style="width:70px"><button class="x" title="Editar" onclick="editarServico('${s.id}')">✏️</button><button class="x" title="Apagar" onclick="apagarServico('${s.id}')">🗑️</button></td>
+    </tr>`).join("") : `<tr><td class="vazio" colspan="3">Nenhum serviço encontrado.</td></tr>`;
+}
+function baixarBackup(){
+  const dados = JSON.stringify({ ...pacoteAtual(), atualizadoEm: ATUALIZADO || new Date().toISOString() }, null, 2);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([dados], { type: "application/json" }));
+  a.download = `deltatech-servicos-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  $("cadMsg").className = "hint ok"; $("cadMsg").textContent = "✅ Backup baixado. Guarde o arquivo em local seguro.";
+}
+function restaurarBackup(e){
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const p = lerPacote(r.result);
+      if (!confirm(`Restaurar ${p.servicos.length} serviços do arquivo "${f.name}"? A lista atual será substituída.`)) return;
+      LISTA = p.servicos;
+      salvarServicos(); limparCadastro(); depoisDeMudarLista(`✅ ${LISTA.length} serviços restaurados do backup.`);
+    } catch (err) { $("cadMsg").className = "hint erro"; $("cadMsg").textContent = "⚠️ Arquivo de backup inválido."; }
+    finally { e.target.value = ""; }
+  };
+  r.readAsText(f);
+}
+
+// Fração do valor da venda que cai na conta (recebimento na hora).
+// Conferido com simulação no app PagBank: R$ 328,71 em 6x Visa/Master → recebe R$ 303,00.
+function fatorCredito(n, b){
+  if (n <= 1) return 1 - b.credito1x;
+  let soma = 0;
+  for (let k = 1; k <= n; k++) soma += Math.pow(1 + LOJA.taxas.antecipacaoMes, -k);
+  return soma / n - (n <= 6 ? b.parc2a6 : b.parc7a12);
+}
+// Menor preço no cartão (arredondado) que, em n vezes, faz receber pelo menos o valor à vista
+function precoCartao(valor, n){
+  const bruto = valor / fatorCredito(n, LOJA.taxas.outras);
+  return Math.ceil(bruto / LOJA.arredondarCartao - 1e-9) * LOJA.arredondarCartao;
+}
+
+const pctTxt = p => (Math.floor(p * 1000 + 1e-6) / 10).toString().replace(".", ",") + "%";
+
+// Cálculo puro de um orçamento (sem mexer na tela) — usado pela tela e pelos testes.
+function calcular(its, tp, vis0, desc){
+  const isParc = desc === "parceiro";          // desconto parceiro: 30% na mão de obra, sobre o preço de cliente
+  const tpPreco = isParc ? "cliente" : tp;
+  const vis = vis0 || 0;   // a visita pode ser cobrada sozinha (valor fixo: avaliação ou serviço rápido no local)
+  const servicos = its.reduce((a, it) => a + precoServico(it, tpPreco), 0);
+  const pecas = its.reduce((a, it) => a + vendaPeca(it.custoPeca), 0);
+  const custoPecas = its.reduce((a, it) => a + it.custoPeca, 0);
+  const horas = its.reduce((a, it) => a + it.horas, 0);
+  const bruto = servicos + pecas + vis;
+
+  // Mínimo = custos + meta das horas + custo das peças + visita,
+  // já considerando a maior taxa de pagamento à vista (débito Elo), para o LÍQUIDO nunca ficar abaixo.
+  // (a visita entra pelo valor cheio: o combustível já está nos custos fixos, então ela não precisa cobrir taxa)
+  const minimo = (horas * horaMinima + custoPecas) / (1 - LOJA.taxas.outras.debito) + vis;
+
+  // Desconto nunca deixa o preço à vista ficar abaixo do mínimo.
+  // Valor em reais inteiros, arredondado para baixo (a favor da loja).
+  const maxPct = bruto > 0 ? Math.max(0, (bruto - minimo) / bruto) : 0;
+  const maxReais = Math.max(0, bruto - minimo);
+  let limitado, descValor, pctAplicado, base;
+  if (isParc){
+    // Parceiro: 30% só na mão de obra (peças e visita sem desconto); vale à vista E no cartão
+    const alvo = servicos * LOJA.descontoParceiro;
+    limitado = alvo > maxReais + 1e-9;
+    descValor = Math.max(0, Math.floor(Math.min(alvo, maxReais) + 1e-6));
+    pctAplicado = servicos > 0 ? descValor / servicos : 0;
+    base = bruto - descValor;                 // cartão calculado já com o desconto parceiro
+  } else {
+    // Desconto extra de 5%/10%: só à vista; cartão fica sem desconto
+    limitado = desc > 0 && maxPct < desc / 100;
+    descValor = Math.max(0, Math.floor(bruto * Math.min(desc / 100, maxPct) + 1e-6));
+    pctAplicado = bruto > 0 ? descValor / bruto : 0;
+    base = bruto;
+  }
+  const avista = Math.round((bruto - descValor) * 100) / 100;
+
+  let maxParc = 6, cartao = base > 0 ? precoCartao(base, 6) : 0;
+  if (cartao < LOJA.parcelaMinimo6x){ maxParc = 2; cartao = base > 0 ? precoCartao(base, 2) : 0; }
+
+  return { isParc, tpPreco, servicos, pecas, custoPecas, horas, vis, bruto, base, minimo, maxPct, limitado, pctAplicado, descValor, avista, cartao, maxParc };
+}
+
+let calc = {};
+const nomeVisita = () => `Visita técnica (${visita === 50 ? "dia" : "noite"})`
+  + (itens.length ? "" : " · avaliação ou serviço rápido no local");
+const temOrcamento = () => itens.length > 0 || visita > 0;
+
+function render(){
+  $("vazio").classList.toggle("hide", temOrcamento());
+  const tpPreco = desconto === "parceiro" ? "cliente" : tipo;
+  $("itens").innerHTML = itens.map((it, i) => {
+    const ps = precoServico(it, tpPreco), pv = vendaPeca(it.custoPeca);
+    return `<tr><td>${esc(nomeItem(it))}${pv ? `<span class="s">+ peça (custo ${brl(it.custoPeca)})</span>` : ""}</td>
+      <td class="v">${brl(ps)}${pv ? `<span class="s">${brl(pv)}</span>` : ""}</td>
+      <td style="width:24px"><button class="x" onclick="remover(${i})" title="Remover">×</button></td></tr>`;
+  }).join("") + (visita ? `<tr><td>${nomeVisita()}<span class="s">valor fixo · sem desconto</span></td><td class="v">${brl(visita)}</td><td></td></tr>` : "");
+
+  const { isParc, base, minimo, maxPct, limitado, pctAplicado, descValor, avista, cartao, maxParc } = calcular(itens, tipo, visita, desconto);
+  const minimoTxt = brl(Math.ceil(minimo * 100 - 1e-6) / 100);
+  // mostra o % escolhido; só muda se travou
+  const pctMostrar = limitado ? pctTxt(pctAplicado) : isParc ? Math.round(LOJA.descontoParceiro * 100) + "%" : desconto + "%";
+  const vis = visita;
+  const dh = $("descHint");
+  if (!itens.length && visita) dh.textContent = "A visita técnica tem valor fixo: não entra desconto.";
+  else if (!itens.length) dh.textContent = "Adicione um serviço para ver quanto de desconto dá para dar.";
+  else if (limitado)
+    dh.innerHTML = descValor > 0
+      ? `⚠️ Desconto limitado a <b>${brl(descValor)}</b> (${pctTxt(pctAplicado)}) para não passar do mínimo.`
+      : `⚠️ Este orçamento já está no mínimo — não dá para dar desconto.`;
+  else if (isParc) dh.innerHTML = `🤝 Desconto parceiro: <b>${pctMostrar} na mão de obra</b> (sobre o preço de cliente). Vale à vista e no cartão; peças e visita sem desconto.`;
+  else dh.innerHTML = `Neste orçamento dá para dar até <b>${pctTxt(maxPct)}</b> sem passar do mínimo.`;
+  if (descValor > 0) $("itens").innerHTML += isParc
+    ? `<tr><td>🤝 Desconto parceiro (${pctMostrar} na mão de obra)<span class="s">vale à vista e no cartão</span></td><td class="v" style="color:var(--ok)">-${brl(descValor)}</td><td></td></tr>`
+    : `<tr><td>Desconto à vista (${pctMostrar})<span class="s">não vale no cartão</span></td><td class="v" style="color:var(--ok)">-${brl(descValor)}</td><td></td></tr>`;
+
+  const pctVista = cartao ? 1 - base / cartao : 0;
+
+  $("vAvista").textContent = brl(avista);
+  const descCartao = cartao - avista;   // desconto total do à vista em relação ao preço do cartão
+  $("vAvistaP").textContent = !cartao || descCartao <= 0 ? "—"
+    : `Desconto de ${brl(descCartao)} sobre o cartão` + (descValor > 0 && !isParc ? ` (inclui desconto extra de ${pctMostrar})` : "")
+      + (isParc ? " · preço parceiro" : "");
+  $("vCartao").textContent = brl(cartao);
+  $("vParc").textContent = cartao ? `até ${maxParc}x de ${brl(cartao / maxParc)} sem juros` : "—";
+
+  const m = $("minimo");
+  if (!temOrcamento()){ m.className = "minimo"; m.textContent = "Adicione um serviço para ver o mínimo."; }
+  else if (!itens.length){ m.className = "minimo"; m.innerHTML = `Visita técnica: valor fixo de <b>${brl(visita)}</b> à vista`; }
+  else if (avista < minimo - 0.005){ m.className = "minimo bad"; m.innerHTML = `⚠️ Abaixo do mínimo! Mínimo para este orçamento: <b>${minimoTxt}</b>`; }
+  else m.className = "minimo", m.innerHTML = `Desconto: não desça abaixo de <b>${minimoTxt}</b> à vista`;
+
+  const { visaMaster: vm, outras: ou } = LOJA.taxas;
+  const linhas = [
+    ["Dinheiro", avista, 1, 1],
+    ["Pix", avista, 1 - vm.pix, 1 - ou.pix],
+    ["Débito", avista, 1 - vm.debito, 1 - ou.debito],
+  ];
+  const parcelas = maxParc === 6 ? [1, 2, 3, 4, 5, 6] : [1, 2];
+  parcelas.forEach(n => linhas.push([`Crédito ${n}x`, cartao, fatorCredito(n, vm), fatorCredito(n, ou)]));
+  $("liquido").innerHTML = `<tr><td style="color:var(--muted)">Cliente paga → você recebe</td><td class="v" style="color:var(--muted)">Visa/Master</td><td class="v" style="color:var(--muted)">Elo e outras</td></tr>`
+    + linhas.map(([n, v, f1, f2]) =>
+      `<tr><td>${n} <span class="s" style="display:inline">· ${brl(v)}</span></td><td class="v">${brl(v * f1)}</td><td class="v">${brl(v * f2)}</td></tr>`).join("");
+
+  calc = { avista, cartao, maxParc, vis, descValor, pctDesc: pctMostrar, isParc, tpPreco };
+  // resumo da visita no título do quadro (aparece mesmo com o quadro fechado)
+  $("visitaInfo").textContent = visita === 50 ? "· Dia · R$ 50" : visita === 80 ? "· Noite · R$ 80" : "· Sem visita";
+  $("visitaInfo").classList.toggle("on", visita > 0);
+  simAtualizar();
+}
+
+/* ---------- Simulador de parcelas ---------- */
+// "Quero receber": quanto cobrar em cada forma para cair o valor na conta.
+// "Vou cobrar": quanto cai na conta cobrando o valor.
+// Enquanto você não digitar nada, usa o valor à vista do orçamento.
+let simModo = "receber", simBand = "visaMaster", simAuto = true;
+function simAtualizar(){
+  const inp = $("simValor"); if (!inp) return;
+  if (simAuto) inp.value = calc.avista > 0 ? calc.avista.toFixed(2) : "";
+  $("simLbl").textContent = simModo === "receber" ? "Valor que quero receber" : "Valor que vou cobrar";
+  const v = parseFloat(String(inp.value).replace(",", "."));
+  const b = LOJA.taxas[simBand];
+  if (!isFinite(v) || v <= 0){
+    $("simTabela").innerHTML = `<tr><td colspan="5" class="vazio">Digite um valor ou adicione um serviço ao orçamento.</td></tr>`;
+    $("simHint").textContent = ""; return;
+  }
+  $("simHint").textContent = simAuto && calc.avista > 0 ? "Usando o valor à vista do orçamento. Digite outro valor para simular." : "";
+  const formas = [["Pix", 1, 1 - b.pix], ["Débito", 1, 1 - b.debito]];
+  for (let n = 1; n <= 6; n++) formas.push([`Crédito ${n}x`, n, fatorCredito(n, b)]);
+  $("simTabela").innerHTML = formas.map(([nome, n, f]) => {
+    const paga = simModo === "receber" ? Math.ceil(v / f * 100 - 1e-6) / 100 : v;
+    const recebe = Math.floor(paga * f * 100 + 1e-6) / 100;
+    return `<tr><td>${nome}</td><td class="v"><b>${brl(paga)}</b></td><td class="v">${n > 1 ? brl(paga / n) : "—"}</td>
+      <td class="v">${brl(recebe)}</td><td class="v neg">-${brl(paga - recebe)}</td></tr>`;
+  }).join("");
+}
+function iniciarSimulador(){
+  segmento("simModo", v => { simModo = v; simAtualizar(); });
+  segmento("simBand", v => { simBand = v; simAtualizar(); });
+  $("simValor").addEventListener("input", () => { simAuto = $("simValor").value === ""; simAtualizar(); });
+  simAtualizar();
+}
+
+function remover(i){ itens.splice(i, 1); render(); }
+// Novo orçamento: zera itens, visita e desconto (para não levar desconto sem querer para o próximo cliente)
+function limpar(){
+  itens = []; visita = 0; desconto = 0;
+  ["visitaSeg", "descSeg"].forEach(id => $(id).querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === "0")));
+  ["cliente", "equipamento", "modelo", "servicoDesc"].forEach(id => $(id).value = "");
+  $("msg").textContent = "";
+  render();
+}
+
+// Botão Início: zera TUDO (itens, visita, desconto, nome, equipamento e campos do formulário)
+function inicio(){
+  if (temOrcamento() && !confirm("Começar um novo orçamento? O orçamento atual será apagado.")) return;
+  limpar();
+  $("servico").selectedIndex = 0; $("busca").value = ""; $("resultadosBusca").classList.add("hide");
+  $("peca").value = ""; $("choro").checked = false;
+  $("outroNome").value = ""; $("outroHoras").value = "1";
+  simAuto = true;
+  document.querySelectorAll("details").forEach(d => d.open = false);
+  atualizarForm(); render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  $("cliente").focus({ preventScroll: true });
+}
+
+// Soma do orçamento no preço de cliente final, antes de qualquer desconto
+const subtotalCliente = () => itens.reduce((t, it) => t + precoServico(it, calc.tpPreco) + (it.custoPeca ? vendaPeca(it.custoPeca) : 0), 0) + (calc.vis || 0);
+
+// Bloco do WhatsApp que mostra ao parceiro quanto ele ganha revendendo o serviço
+function lucroParceiro(){
+  if (!calc.isParc || !calc.descValor) return null;
+  const precoCliente = subtotalCliente();                                   // nosso preço de cliente final, à vista
+  const cartaoCliente = calcular(itens, "cliente", calc.vis, 0).cartao;      // nosso preço de cliente final, no cartão
+  const lucro = precoCliente - calc.avista;                                  // = desconto na mão de obra
+  if (lucro <= 0) return null;
+  const maoCliente = itens.reduce((t, it) => t + precoServico(it, calc.tpPreco), 0);   // mão de obra, preço cliente
+  const maoParceiro = maoCliente - lucro;                                    // mão de obra, preço parceiro
+  const repasse = precoCliente - maoCliente;                                 // peças + visita (mesmo valor)
+  return { precoCliente, cartaoCliente, lucro, maoCliente, maoParceiro, repasse,
+           pct: (lucro / maoCliente * 100).toFixed(0) };
+}
+function blocoLucroParceiro(){
+  const L = lucroParceiro(); if (!L) return "";
+  return `\n\n💡 *Por que vale a pena para você:*`
+    + `\n• Mão de obra para o seu cliente: ${brl(L.maoCliente)}`
+    + `\n• Mão de obra para você: ${brl(L.maoParceiro)}`
+    + `\n• *Seu lucro: ${brl(L.lucro)}* (${L.pct}% da mão de obra)`
+    + (L.repasse > 0 ? `\n• Peças e visita: ${brl(L.repasse)} (mesmo valor para você e para o seu cliente)` : "")
+    + `\n\n👉 Sugestão de preço para o seu cliente: *${brl(L.precoCliente)}* à vista (ou ${brl(L.cartaoCliente)} no cartão)`
+    + `\n\nVocê atende o seu cliente e a gente faz o serviço, sem você gastar com bancada, ferramentas ou técnico.`;
+}
+
+// " — desconto de R$ X" (diferença entre o preço do cartão e o à vista)
+const descontoCartaoTxt = () => calc.cartao - calc.avista > 0.004 ? ` — desconto de ${brl(calc.cartao - calc.avista)}` : "";
+
+function copiar(){
+  if (!temOrcamento()) return;
+  const t = `*Deltatechphb - Orçamento*\n`
+    + ($("cliente").value ? `Cliente: ${$("cliente").value}\n` : "")
+    + ($("equipamento").value ? `Equipamento: ${$("equipamento").value}\n` : "")
+    + ($("modelo").value ? `Modelo: ${$("modelo").value}\n` : "")
+    + ($("servicoDesc").value ? `Serviço/defeito: ${$("servicoDesc").value}\n` : "")
+    + itens.map(it => `• ${nomeItem(it)}: ${brl(precoServico(it, calc.tpPreco))}`
+        + (it.custoPeca ? `\n   + Peça: ${brl(vendaPeca(it.custoPeca))}` : "")).join("\n")
+    + (calc.vis ? `${itens.length ? "\n" : ""}• ${nomeVisita()}: ${brl(calc.vis)}` : "")
+    + (calc.isParc && calc.descValor
+        ? (itens.length > 1 || calc.vis || itens.some(it => it.custoPeca)
+            ? `\n_(valores para o cliente final · total ${brl(subtotalCliente())})_`
+            : `\n_(valor para o cliente final)_`)
+          + `\n\n🤝 *Desconto parceiro aplicado: ${calc.pctDesc} na mão de obra* (-${brl(calc.descValor)})`
+          + `\n\n💳 *Valor parceiro: ${brl(calc.cartao)} em até ${calc.maxParc}x de ${brl(calc.cartao / calc.maxParc)} sem juros*`
+          + `\n🤝 À vista (Pix/dinheiro): *${brl(calc.avista)}*${descontoCartaoTxt()}`
+          + blocoLucroParceiro()
+        : `\n\n💳 *${brl(calc.cartao)} em até ${calc.maxParc}x de ${brl(calc.cartao / calc.maxParc)} sem juros*`
+          + `\n💵 À vista (Pix/dinheiro/débito): *${brl(calc.avista)}*${descontoCartaoTxt()}`
+          + (calc.descValor ? `\n🏷️ Já inclui desconto especial de ${brl(calc.descValor)}` : ""))
+    + `\n\nOrçamento válido por 7 dias.`;
+  const ok = () => $("msg").textContent = "✅ Copiado! Cole no WhatsApp.";
+  const fallback = () => {   // para navegadores que bloqueiam a área de transferência
+    const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta);
+    ta.select(); const r = document.execCommand("copy"); ta.remove();
+    $("msg").textContent = r ? "✅ Copiado! Cole no WhatsApp." : "⚠️ Não foi possível copiar automaticamente.";
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, fallback);
+  else fallback();
+}
+
+function imprimir(){
+  if (!temOrcamento()) return;
+  const linha = (d, v) => `<tr><td>${d}</td><td style="text-align:right">${brl(v)}</td></tr>`;
+  $("orcamento").innerHTML = `
+    <div style="display:flex;align-items:center;gap:16px">
+      <img src="img/logo-deltatech.webp" alt="Deltatechphb" style="height:80px;width:auto">
+      <h2 style="margin:0">Deltatechphb — Assistência Técnica em Informática</h2>
+    </div>
+    <p style="margin:4px 0 20px;color:#555">Orçamento · ${new Date().toLocaleDateString("pt-BR")}</p>
+    <p><b>Cliente:</b> ${esc($("cliente").value) || "—"}<br><b>Equipamento:</b> ${esc($("equipamento").value) || "—"}
+      <br><b>Modelo:</b> ${esc($("modelo").value) || "—"}
+      <br><b>Serviço / defeito relatado:</b> ${esc($("servicoDesc").value) || "—"}</p>
+    <table style="width:100%;border-collapse:collapse;margin-top:16px">
+      <tr><th style="text-align:left">Descrição</th><th style="text-align:right">Valor à vista</th></tr>
+      ${itens.map(it => linha(esc(nomeItem(it)), precoServico(it, calc.tpPreco)) + (it.custoPeca ? linha("&nbsp;&nbsp;Peça", vendaPeca(it.custoPeca)) : "")).join("")}
+      ${calc.vis ? linha(esc(nomeVisita()), calc.vis) : ""}
+      ${calc.descValor ? linha("Total cliente final à vista", subtotalCliente()) : ""}
+      ${calc.descValor ? linha(calc.isParc ? `Desconto parceiro (${calc.pctDesc} na mão de obra)` : `Desconto especial à vista (${calc.pctDesc})`, -calc.descValor) : ""}
+      <tr><td style="padding-top:10px;border-top:1px solid #999"><b>${calc.isParc && calc.descValor ? "Valor parceiro no cartão de crédito" : "Cartão de crédito"}</b> — em até ${calc.maxParc}x de ${brl(calc.cartao / calc.maxParc)} sem juros</td><td style="text-align:right;padding-top:10px;border-top:1px solid #999"><b>${brl(calc.cartao)}</b></td></tr>
+      <tr><td><b>${calc.isParc && calc.descValor ? "Valor parceiro à vista" : "À vista"} (Pix, dinheiro, débito)</b>${descontoCartaoTxt()}</td><td style="text-align:right"><b>${brl(calc.avista)}</b></td></tr>
+    </table>
+    ${(L => L ? `<div style="margin-top:20px;padding:12px 14px;border:1px solid #999;border-radius:8px">
+      <b>💡 Por que vale a pena para você, parceiro:</b>
+      <table style="width:100%;border-collapse:collapse;margin-top:6px">
+        ${linha("Mão de obra para o seu cliente", L.maoCliente)}
+        ${linha("Mão de obra para você", L.maoParceiro)}
+        <tr><td><b>Seu lucro (${L.pct}% da mão de obra)</b></td><td style="text-align:right"><b>${brl(L.lucro)}</b></td></tr>
+        ${L.repasse > 0 ? linha("Peças e visita (mesmo valor para você e para o seu cliente)", L.repasse) : ""}
+        <tr><td><b>Sugestão de preço para o seu cliente (à vista)</b> — ou ${brl(L.cartaoCliente)} no cartão</td><td style="text-align:right"><b>${brl(L.precoCliente)}</b></td></tr>
+      </table>
+      <p style="margin:8px 0 0;font-size:13px">Você atende o seu cliente e a gente faz o serviço, sem você gastar com bancada, ferramentas ou técnico.</p>
+    </div>` : "")(lucroParceiro())}
+    <p style="margin-top:24px;font-size:12px;color:#555">Orçamento válido por 7 dias.</p>`;
+  window.print();
+}
+
+init();
+</script>
+</body>
+</html>

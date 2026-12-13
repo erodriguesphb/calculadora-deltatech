@@ -1,0 +1,143 @@
+{
+  "app": "Deltatechphb",
+  "versao": 1,
+  "atualizadoEm": "2026-12-13T19:35:20.627Z",
+  "servicos": [
+    {
+      "id": "p1",
+      "nome": "Formatação completa sem backup",
+      "preco": 100,
+      "choro": 80,
+      "horas": 2,
+      "peca": false
+    },
+    {
+      "id": "p2",
+      "nome": "Formatação completa + backup (até 200 GB)",
+      "preco": 120,
+      "choro": null,
+      "horas": 3,
+      "peca": false
+    },
+    {
+      "id": "p3",
+      "nome": "Conserto de placa · simples",
+      "preco": 180,
+      "choro": null,
+      "horas": 2,
+      "peca": false
+    },
+    {
+      "id": "p4",
+      "nome": "Conserto de placa · médio",
+      "preco": 250,
+      "choro": null,
+      "horas": 3,
+      "peca": false
+    },
+    {
+      "id": "p5",
+      "nome": "Conserto de placa · complexo",
+      "preco": 350,
+      "choro": null,
+      "horas": 4,
+      "peca": false
+    },
+    {
+      "id": "p6",
+      "nome": "Limpeza de notebook + pasta térmica",
+      "preco": 80,
+      "choro": null,
+      "horas": 1.5,
+      "peca": false
+    },
+    {
+      "id": "p7",
+      "nome": "Limpeza de PC gamer",
+      "preco": 120,
+      "choro": null,
+      "horas": 1.5,
+      "peca": false
+    },
+    {
+      "id": "p8",
+      "nome": "Troca de SSD + formatação",
+      "preco": 300,
+      "choro": null,
+      "horas": 2,
+      "peca": true
+    },
+    {
+      "id": "p9",
+      "nome": "Troca de tela (mão de obra)",
+      "preco": 120,
+      "choro": null,
+      "horas": 1.5,
+      "peca": true
+    },
+    {
+      "id": "p10",
+      "nome": "Troca de teclado normal (mão de obra)",
+      "preco": 80,
+      "choro": null,
+      "horas": 1.5,
+      "peca": true
+    },
+    {
+      "id": "p11",
+      "nome": "Troca de teclado rebitado (mão de obra)",
+      "preco": 120,
+      "choro": null,
+      "horas": 2.5,
+      "peca": true
+    },
+    {
+      "id": "p12",
+      "nome": "Conserto de dobradiça · 1 lado",
+      "preco": 80,
+      "choro": null,
+      "horas": 1.5,
+      "peca": false
+    },
+    {
+      "id": "p13",
+      "nome": "Conserto de dobradiça · 2 lados",
+      "preco": 160,
+      "choro": null,
+      "horas": 3,
+      "peca": false
+    },
+    {
+      "id": "p14",
+      "nome": "Recuperação de dados · simples",
+      "preco": 100,
+      "choro": null,
+      "horas": 2,
+      "peca": false
+    },
+    {
+      "id": "p15",
+      "nome": "Recuperação de dados · médio",
+      "preco": 175,
+      "choro": null,
+      "horas": 3,
+      "peca": false
+    },
+    {
+      "id": "p16",
+      "nome": "Recuperação de dados · complexo",
+      "preco": 250,
+      "choro": null,
+      "horas": 4,
+      "peca": false
+    },
+    {
+      "id": "smxm5wcnuhbcq",
+      "nome": "Conserto de Fonte de notebook 19/20v",
+      "preco": 100,
+      "choro": null,
+      "horas": 2,
+      "peca": false
+    }
+  ]
+}

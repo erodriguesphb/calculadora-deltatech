@@ -1,0 +1,32 @@
+PASTA "Banco de dados" — Calculadora de Preços Deltatechphb
+=============================================================
+
+O que tem aqui
+--------------
+servicos.json  ->  a lista de serviços da calculadora (nome, preço à vista,
+                   preço "chorou", horas estimadas e se pode levar peça).
+
+Como a calculadora usa esta pasta
+---------------------------------
+1. No computador (Chrome ou Edge):
+   - Abra o index.html, vá em "Cadastrar / editar serviços" e clique em
+     "Conectar pasta Banco de dados". Escolha a pasta do programa
+     (ou esta pasta "Banco de dados") e clique em "Permitir".
+   - A partir daí, tudo o que você cadastrar, editar ou apagar é gravado
+     automaticamente em servicos.json.
+   - Se o navegador pedir de novo, clique em "Reautorizar pasta".
+
+2. Online (GitHub Pages) e no celular:
+   - A calculadora LÊ este servicos.json automaticamente.
+   - Para mudar a lista que aparece online, atualize este arquivo no GitHub
+     (ou use o banco de dados online, que será o próximo passo).
+
+Cuidados
+--------
+- Não apague esta pasta. Para levar para outro computador, copie a pasta
+  inteira do programa (index.html + Banco de dados).
+- Se for editar o servicos.json à mão, mantenha o formato e atualize o campo
+  "atualizadoEm" com a data/hora atual, para a calculadora saber que é o mais novo.
+- Se algum dado estiver inválido (nome vazio, preço ou horas zerados), a
+  calculadora não usa o arquivo e avisa. Se um preço editado à mão ficar abaixo
+  do mínimo, o orçamento mostra o aviso vermelho "Abaixo do mínimo".
