@@ -159,7 +159,7 @@
 <main>
   <div class="col">
     <section class="card">
-      <details id="clienteBox" open>
+      <details id="clienteBox">
       <summary class="cadSum">👤 Orçamento para <span class="sumInfo" id="clienteInfo"></span></summary>
       <div class="grid" style="margin-top:12px">
         <div><label>Nome</label><input id="cliente" placeholder="Opcional"></div>
@@ -786,8 +786,8 @@ function init(){
      "Nova versão disponível · Atualizar".
    - Atualizar abre o endereço com ?v=... para o navegador não usar a cópia guardada.
    ========================================================= */
-const VERSAO = "7.1.0";
-const DATA_VERSAO = "14/12/2026 10:00";
+const VERSAO = "7.1.1";
+const DATA_VERSAO = "14/12/2026 10:30";
 function atualizarApp(){
   location.replace(location.pathname + "?v=" + Date.now());
 }
@@ -1242,10 +1242,8 @@ function inicio(){
   $("outroNome").value = ""; $("outroHoras").value = "1";
   simAuto = true;
   document.querySelectorAll("details").forEach(d => d.open = false);
-  $("clienteBox").open = true;
   atualizarForm(); render();
   window.scrollTo({ top: 0, behavior: "smooth" });
-  $("cliente").focus({ preventScroll: true });
 }
 
 // Soma do orçamento no preço de cliente final, antes de qualquer desconto
