@@ -785,12 +785,11 @@ function init(){
        8.0.0          → mudança grande
      O app compara a VERSAO com a do site e, se for diferente, mostra
      "Nova versão disponível · Atualizar".
-   - A checagem e o Atualizar buscam o MESMO endereço que o app do celular abre
-     (sem ?...), com cache "reload": assim a cópia guardada no aparelho é trocada
-     pela nova e o app já abre atualizado da próxima vez.
+   - O sw.js (service worker) faz o app do celular sempre abrir a página nova
+     direto do site quando tem internet (sem usar cópia velha guardada).
    ========================================================= */
-const VERSAO = "7.1.2";
-const DATA_VERSAO = "14/12/2026 11:00";
+const VERSAO = "7.1.3";
+const DATA_VERSAO = "14/12/2026 11:30";
 async function atualizarApp(){
   try { await fetch(location.pathname, { cache: "reload" }); } catch (e) {}
   location.replace(location.pathname + "?v=" + Date.now());
@@ -811,6 +810,7 @@ async function checarVersao(){
 }
 function iniciarVersao(){
   $("versaoAtual").textContent = `v${VERSAO} · ${DATA_VERSAO}`;
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   $("btnAtualizarApp").addEventListener("click", atualizarApp);
   $("avisoAtualizar").addEventListener("click", atualizarApp);
   $("avisoFechar").addEventListener("click", () => { avisoFechado = true; $("avisoVersao").classList.add("hide"); });
