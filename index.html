@@ -159,13 +159,15 @@
 <main>
   <div class="col">
     <section class="card">
-      <h2>Orçamento para</h2>
-      <div class="grid">
+      <details id="clienteBox" open>
+      <summary class="cadSum">👤 Orçamento para <span class="sumInfo" id="clienteInfo"></span></summary>
+      <div class="grid" style="margin-top:12px">
         <div><label>Nome</label><input id="cliente" placeholder="Opcional"></div>
         <div><label>Equipamento</label><input id="equipamento" placeholder="Ex.: Notebook Dell"></div>
         <div><label>Modelo</label><input id="modelo" placeholder="Ex.: Inspiron 15 3520"></div>
         <div><label>Serviço / defeito relatado</label><input id="servicoDesc" placeholder="Ex.: Lento, não liga, tela quebrada"></div>
       </div>
+      </details>
     </section>
 
     <section class="card">
@@ -784,8 +786,8 @@ function init(){
      "Nova versão disponível · Atualizar".
    - Atualizar abre o endereço com ?v=... para o navegador não usar a cópia guardada.
    ========================================================= */
-const VERSAO = "7.0.0";
-const DATA_VERSAO = "13/12/2026 20:35";
+const VERSAO = "7.1.0";
+const DATA_VERSAO = "14/12/2026 10:00";
 function atualizarApp(){
   location.replace(location.pathname + "?v=" + Date.now());
 }
@@ -1220,8 +1222,16 @@ function limpar(){
   ["visitaSeg", "descSeg"].forEach(id => $(id).querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === "0")));
   ["cliente", "equipamento", "modelo", "servicoDesc"].forEach(id => $(id).value = "");
   $("msg").textContent = "";
+  clienteInfo();
   render();
 }
+
+// Resumo ao lado de "Orçamento para" (aparece quando a seção está minimizada)
+function clienteInfo(){
+  const t = ["cliente", "equipamento", "modelo"].map(id => $(id).value.trim()).filter(Boolean).join(" · ");
+  $("clienteInfo").textContent = t ? "· " + t : "";
+}
+["cliente", "equipamento", "modelo"].forEach(id => $(id).addEventListener("input", clienteInfo));
 
 // Botão Início: zera TUDO (itens, visita, desconto, nome, equipamento e campos do formulário)
 function inicio(){
@@ -1232,6 +1242,7 @@ function inicio(){
   $("outroNome").value = ""; $("outroHoras").value = "1";
   simAuto = true;
   document.querySelectorAll("details").forEach(d => d.open = false);
+  $("clienteBox").open = true;
   atualizarForm(); render();
   window.scrollTo({ top: 0, behavior: "smooth" });
   $("cliente").focus({ preventScroll: true });
