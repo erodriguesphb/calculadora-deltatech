@@ -749,6 +749,7 @@ function preencherSelect(){
 }
 
 function init(){
+  $("clienteBox").open = false;   // "Orçamento para" sempre começa minimizado
   carregarServicos();
   preencherSelect();
   const sel = $("servico");
@@ -784,16 +785,19 @@ function init(){
        8.0.0          → mudança grande
      O app compara a VERSAO com a do site e, se for diferente, mostra
      "Nova versão disponível · Atualizar".
-   - Atualizar abre o endereço com ?v=... para o navegador não usar a cópia guardada.
+   - A checagem e o Atualizar buscam o MESMO endereço que o app do celular abre
+     (sem ?...), com cache "reload": assim a cópia guardada no aparelho é trocada
+     pela nova e o app já abre atualizado da próxima vez.
    ========================================================= */
-const VERSAO = "7.1.1";
-const DATA_VERSAO = "14/12/2026 10:30";
-function atualizarApp(){
+const VERSAO = "7.1.2";
+const DATA_VERSAO = "14/12/2026 11:00";
+async function atualizarApp(){
+  try { await fetch(location.pathname, { cache: "reload" }); } catch (e) {}
   location.replace(location.pathname + "?v=" + Date.now());
 }
 async function versaoNoSite(){
   try {
-    const r = await fetch(location.pathname + "?checar=" + Date.now(), { cache: "no-store" });
+    const r = await fetch(location.pathname, { cache: "reload" });
     if (!r.ok) return null;
     const m = (await r.text()).match(/const VERSAO = "([^"]+)"/);
     return m ? m[1] : null;
